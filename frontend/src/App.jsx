@@ -34,7 +34,7 @@ export default function App() {
 function Saathi() {
   const [cfg, setCfg] = useState(null)
   const [s, setS] = useState({
-    lang: null, phase: 'lang', eligIdx: 0, fieldIdx: 0, sub: 'ask', pending: null,
+    lang: null, phase: 'lang', scheme: null, eligIdx: 0, fieldIdx: 0, sub: 'ask', pending: null,
     data: {}, docs: {}, failures: 0, fallback: false, fromReview: false, appId: null, status: null,
   })
   const [log, setLog] = useState([])
@@ -68,8 +68,32 @@ function Saathi() {
   const cloud = !!cfg?.providers?.sarvam
   const lang = s.lang || 'hi'
   const set = (patch) => setS((p) => ({ ...p, ...patch }))
-  const fields = cfg?.fields || []
-  const field = fields[s.fieldIdx]
+  // The questions, fields and documents of the scheme she is applying for.
+  const F = (st) => {
+    const c = cfgRef.current
+    const sc = c.schemes[st.scheme || 'widow_pension']
+    return {
+      name: sc.name,
+      elig: sc.eligibility,
+      fields: sc.fields.map((id) => c.fields.find((f) => f.id === id)),
+      docs: sc.documents.map((id) => c.documents.find((d) => d.id === id)),
+      minAge: sc.min_age,
+    }
+  }
+  const flow = cfg && !cfg.error ? F(s) : null
+  const field = flow?.fields[s.fieldIdx]
+
+  // Anonymous funnel events for the impact metrics (no names or numbers are sent).
+  const session = useRef(null)
+  const startedAt = useRef(0)
+  const track = (type, extra = {}) => {
+    try {
+      fetch('/api/events', {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session: session.current || 'none', type, lang: sRef.current.lang, scheme: sRef.current.scheme, ...extra }),
+      }).catch(() => {})
+    } catch { /* metrics must never break the flow */ }
+  }
 
   // ------------------------------------------------------------ speak & listen
   const say = useCallback(async (text, l = sRef.current.lang) => {
@@ -103,20 +127,21 @@ function Saathi() {
   const promptFor = (st) => {
     const L = st.lang
     if (st.phase === 'intent') return t('welcome', L)
-    if (st.phase === 'confirmScheme') return t('confirmScheme', L, cfg.schemes.widow_pension.name[L])
-    if (st.phase === 'elig') return cfg.eligibility[st.eligIdx].q[L]
+    if (st.phase === 'confirmScheme') return t('confirmScheme', L, F(st).name[L])
+    if (st.phase === 'elig') return F(st).elig[st.eligIdx].q[L]
+    if (st.phase === 'offerOldAge') return t('offerOldAge', L)
     if (st.phase === 'field') {
-      const f = cfg.fields[st.fieldIdx]
+      const f = F(st).fields[st.fieldIdx]
       return st.sub === 'confirm' ? t('youSaid', L, spoken(f.type, st.pending.value, L)) : f.q[L]
     }
-    if (st.phase === 'docs') return t('docsIntro', L)
+    if (st.phase === 'docs') return t('docsIntro', L, F(st).docs.map((d) => d.label[L]).join(', '))
     if (st.phase === 'review') return reviewText(st) + ' ' + t('reviewAsk', L)
     return ''
   }
 
   const reviewText = (st) => {
     const L = st.lang
-    return t('reviewIntro', L) + ' ' + cfg.fields.map((f) => `${f.label[L]}: ${spoken(f.type, st.data[f.id]?.value, L)}.`).join(' ')
+    return t('reviewIntro', L) + ' ' + F(st).fields.map((f) => `${f.label[L]}: ${spoken(f.type, st.data[f.id]?.value, L)}.`).join(' ')
   }
 
   const go = (patch, preface) => {
@@ -129,7 +154,7 @@ function Saathi() {
 
   const nextField = (st, data) => {
     if (st.fromReview) return go({ data, phase: 'review', sub: 'ask', pending: null, fromReview: false, failures: 0, fallback: false })
-    if (st.fieldIdx + 1 < cfg.fields.length) {
+    if (st.fieldIdx + 1 < F(st).fields.length) {
       return go({ data, fieldIdx: st.fieldIdx + 1, sub: 'ask', pending: null, failures: 0, fallback: false })
     }
     return go({ data, phase: 'docs', sub: 'ask', pending: null, failures: 0, fallback: false })
@@ -140,7 +165,8 @@ function Saathi() {
     const st = sRef.current
     const L = st.lang
     const cfg = cfgRef.current
-    const field = st.phase === 'field' ? cfg.fields[st.fieldIdx] : null
+    const field = st.phase === 'field' ? F(st).fields[st.fieldIdx] : null
+    if (typed && (st.phase === 'intent' || st.phase === 'field')) track('typed', { field: field?.id })
     if (!text.trim()) {
       const failures = st.failures + 1
       const typeable = st.phase === 'intent' || (st.phase === 'field' && st.sub === 'ask')
@@ -171,25 +197,36 @@ function Saathi() {
         if (!res.scheme) return ask(t('intentUnknown', L))
         const sch = cfg.schemes[res.scheme]
         if (!sch.available) return ask(t('comingSoon', L, sch.name[L]))
-        return go({ phase: 'confirmScheme' })
+        return go({ phase: 'confirmScheme', scheme: res.scheme })
       }
       case 'confirmScheme':
-        if (res.answer === true) return go({ phase: 'elig', eligIdx: 0 }, t('eligIntro', L))
-        if (res.answer === false) return go({ phase: 'intent' })
+        if (res.answer === true) { track('scheme'); return go({ phase: 'elig', eligIdx: 0 }, t('eligIntro', L)) }
+        if (res.answer === false) return go({ phase: 'intent', scheme: null })
         return ask(t('sayYesNo', L))
       case 'elig': {
         if (res.answer === null) return ask(t('sayYesNo', L))
-        const q = cfg.eligibility[st.eligIdx]
+        const q = F(st).elig[st.eligIdx]
         if (res.answer === false) {
+          track('ineligible', { detail: q.id })
+          // Not a widow (or under the bar)? Many such applicants are 60+: offer the old-age pension instead.
+          if (st.scheme === 'widow_pension') {
+            return go({ phase: 'offerOldAge' }, q.fail[L])
+          }
           set({ phase: 'ineligible' })
           return say(`${q.fail[L]} ${t('eligFail', L)}`)
         }
-        if (st.eligIdx + 1 < cfg.eligibility.length) return go({ eligIdx: st.eligIdx + 1 })
+        if (st.eligIdx + 1 < F(st).elig.length) return go({ eligIdx: st.eligIdx + 1 })
+        track('eligible')
         return go({ phase: 'field', fieldIdx: 0, sub: 'ask' }, t('eligPass', L))
       }
+      case 'offerOldAge':
+        if (res.answer === true) { track('scheme'); return go({ phase: 'elig', scheme: 'old_age_pension', eligIdx: 0 }, t('eligIntro', L)) }
+        if (res.answer === false) { set({ phase: 'ineligible' }); return say(t('eligFail', L)) }
+        return ask(t('sayYesNo', L))
       case 'field': {
         if (st.sub === 'confirm') {
           if (res.answer === true) {
+            track('field_ok', { field: field.id })
             const data = { ...st.data, [field.id]: st.pending }
             return nextField(st, data)
           }
@@ -200,7 +237,9 @@ function Saathi() {
           return handleAnswer(text, typed)
         }
         const f = res.field
+        if (!f.error && field.type === 'age' && Number(f.value) < F(st).minAge) f.error = 'below_min_age'
         if (f.error) {
+          track('field_error', { field: field.id, detail: f.error })
           const failures = st.failures + 1
           const fb = failures >= 2
           set({ failures, fallback: fb || st.fallback })
@@ -210,7 +249,7 @@ function Saathi() {
       }
       case 'docs':
         if (res.answer === true || /aage|आगे|next|ముందుకు|skip|बाद/i.test(text)) return go({ phase: 'review' })
-        return ask(t('docsIntro', L))
+        return ask(promptFor(st))
       case 'review': {
         if (res.answer === true) return submit()
         const lower = text.toLowerCase()
@@ -228,17 +267,17 @@ function Saathi() {
   const goBack = (st) => {
     if (st.phase === 'field' && st.sub === 'confirm') return go({ sub: 'ask', pending: null })
     if (st.phase === 'field' && st.fieldIdx > 0) return go({ fieldIdx: st.fieldIdx - 1, sub: 'ask', pending: null, failures: 0 })
-    if (st.phase === 'field') return go({ phase: 'elig', eligIdx: cfg.eligibility.length - 1 })
+    if (st.phase === 'field') return go({ phase: 'elig', eligIdx: F(st).elig.length - 1 })
     if (st.phase === 'elig' && st.eligIdx > 0) return go({ eligIdx: st.eligIdx - 1 })
-    if (st.phase === 'elig' || st.phase === 'confirmScheme') return go({ phase: 'intent' })
-    if (st.phase === 'docs') return go({ phase: 'field', fieldIdx: cfg.fields.length - 1, sub: 'ask' })
+    if (st.phase === 'elig' || st.phase === 'confirmScheme' || st.phase === 'offerOldAge') return go({ phase: 'intent', scheme: null })
+    if (st.phase === 'docs') return go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' })
     if (st.phase === 'review') return go({ phase: 'docs' })
     return ask(promptFor(st))
   }
 
   const editField = (id) => {
     stopListening(); stopSpeaking()
-    const idx = cfg.fields.findIndex((f) => f.id === id)
+    const idx = F(sRef.current).fields.findIndex((f) => f.id === id)
     return go({ phase: 'field', fieldIdx: idx, sub: 'ask', pending: null, fromReview: true, failures: 0, fallback: false })
   }
 
@@ -248,7 +287,8 @@ function Saathi() {
     set({ phase: 'submitting' })
     setVoice('thinking')
     try {
-      const { id } = await api('/api/applications', { lang: L, scheme: 'widow_pension', data: st.data, docs: st.docs })
+      const { id } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs })
+      track('submitted', { ms: Date.now() - startedAt.current })
       set({ phase: 'done', appId: id, status: 'submitted' })
       setVoice('idle')
       await say(t('done', L, id.split('').join(' ').replace(/-/g, ', ')))
@@ -274,12 +314,18 @@ function Saathi() {
 
   // ------------------------------------------------------------ user actions
   const chooseLang = (l) => {
-    const next = { ...sRef.current, lang: l, phase: 'intent' }
+    session.current = Math.random().toString(36).slice(2) + Date.now().toString(36)
+    startedAt.current = Date.now()
+    const next = { ...sRef.current, lang: l, phase: 'intent', scheme: null }
+    sRef.current = next
+    track('start')
     setS(next); sRef.current = next
     ask(t('welcome', l))
   }
 
   const resume = () => {
+    session.current = Math.random().toString(36).slice(2) + Date.now().toString(36)
+    startedAt.current = Date.now()
     const next = { ...saved, pending: null, sub: 'ask' }
     setSaved(null); setS(next); sRef.current = next
     ask(promptFor(next))
@@ -289,7 +335,7 @@ function Saathi() {
     stopListening(); stopSpeaking()
     try { localStorage.removeItem(SAVE_KEY) } catch { /* ignore */ }
     setLog([])
-    setS({ lang: null, phase: 'lang', eligIdx: 0, fieldIdx: 0, sub: 'ask', pending: null, data: {}, docs: {}, failures: 0, fallback: false, fromReview: false, appId: null, status: null })
+    setS({ lang: null, phase: 'lang', scheme: null, eligIdx: 0, fieldIdx: 0, sub: 'ask', pending: null, data: {}, docs: {}, failures: 0, fallback: false, fromReview: false, appId: null, status: null })
   }
 
   const tapAnswer = (text) => { stopListening(); stopSpeaking(); handleAnswer(text, true) }
@@ -303,7 +349,7 @@ function Saathi() {
     const docs = { ...sRef.current.docs, [id]: url }
     set({ docs })
     sRef.current = { ...sRef.current, docs }
-    const all = cfg.documents.every((d) => docs[d.id])
+    const all = F(sRef.current).docs.every((d) => docs[d.id])
     say(t('docTaken', lang)).then(() => (all ? go({ phase: 'review' }) : null))
   }
 
@@ -335,9 +381,9 @@ function Saathi() {
     )
   }
 
-  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, ineligible: 1, field: 2, docs: 3, review: 4, submitting: 4, done: 5, track: 5 }[s.phase]
+  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, offerOldAge: 1, ineligible: 1, field: 2, docs: 3, review: 4, submitting: 4, done: 5, track: 5 }[s.phase]
   const lastSaathi = [...log].reverse().find((m) => m.who === 'saathi')
-  const yesNo = ['confirmScheme', 'elig', 'review'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
+  const yesNo = ['confirmScheme', 'elig', 'offerOldAge', 'review'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
 
   return (
     <div className="shell">
@@ -386,7 +432,7 @@ function Saathi() {
           )}
 
           {s.phase === 'docs' && (
-            <Docs docs={cfg.documents} have={s.docs} lang={lang} onAdd={addDoc} onNext={() => { stopListening(); go({ phase: 'review' }) }} />
+            <Docs docs={flow.docs} have={s.docs} lang={lang} onAdd={addDoc} onNext={() => { stopListening(); go({ phase: 'review' }) }} />
           )}
           {s.phase === 'review' && (
             <button className="primary big" onClick={() => { stopListening(); stopSpeaking(); submit() }}>✓ {t('ui.submit', lang)}</button>
@@ -404,6 +450,10 @@ function Saathi() {
               <div className="done-actions">
                 <a className="primary" href={`/api/applications/${s.appId}/pdf`} target="_blank" rel="noreferrer">📄 {t('ui.downloadPdf', lang)}</a>
                 <button className="secondary" onClick={() => checkStatus(s.appId)}>🔔 {t('ui.checkStatus', lang)}</button>
+                <a className="whatsapp" target="_blank" rel="noreferrer"
+                  href={`https://wa.me/?text=${encodeURIComponent(t('shareText', lang, s.appId, `${window.location.origin}/?track=${s.appId}`))}`}>
+                  💬 {t('ui.shareWhatsApp', lang)}
+                </a>
               </div>
             </div>
           )}
@@ -412,7 +462,7 @@ function Saathi() {
 
         {['field', 'docs', 'review', 'submitting', 'done'].includes(s.phase) && (
           <FormCard
-            fields={cfg.fields} data={s.data} lang={lang}
+            fields={flow.fields} data={s.data} lang={lang}
             activeId={s.phase === 'field' ? field?.id : null}
             pending={s.phase === 'field' ? s.pending : null}
             onEdit={s.phase === 'review' ? editField : null}
@@ -426,8 +476,9 @@ function Saathi() {
 }
 
 function TrackBox({ onCheck }) {
-  const [open, setOpen] = useState(false)
-  const [v, setV] = useState('')
+  const fromLink = new URLSearchParams(window.location.search).get('track') || ''
+  const [open, setOpen] = useState(!!fromLink)
+  const [v, setV] = useState(fromLink)
   const norm = (x) => {
     const d = x.replace(/\D/g, '')
     return d.length === 8 ? `SS-${d.slice(0, 4)}-${d.slice(4)}` : x.trim().toUpperCase()

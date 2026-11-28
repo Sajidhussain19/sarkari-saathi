@@ -31,7 +31,7 @@
 | Village | "रामपुर" → "हाँ" |
 | District | "गया" → "हाँ" |
 | Mobile | **Show error handling:** say only "नौ आठ सात" → app explains a mobile number has 10 digits. Then say the full fake number "98765 43210" → "हाँ" |
-| Aadhaar | "2345 6789 0123" (fake) → listen to it read back in groups → "हाँ" |
+| Aadhaar | **Show the checksum:** say "2345 6789 0123" → app says one digit looks misheard. Then say "2345 6789 0124" (a fake number that passes the check) → listen to it read back in groups → "हाँ" |
 | Account | "334567891" → "हाँ" |
 | IFSC | "एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार" → "हाँ" |
 
@@ -45,9 +45,10 @@ Tip: to save time in the video, you can cut between fields; keep the error momen
 - Tracking ID appears and is spoken. Click **View form PDF** (Hindi and English, numbers masked).
 
 **2:30 – 2:45 · Officer side**
-- Switch to `/admin` tab → type a reason → **Send back**. Back on the app, tap **Check status**: she hears why, in Hindi.
+- Tap **Share on WhatsApp** for a second (shows the tracking link).
+- Switch to `/admin` tab: point at the **impact metrics** (funnel, % finished by voice alone, median time, mistakes caught). Type a reason → **Send back**. Back on the app, tap **Check status**: she hears why, in Hindi.
 
 **2:45 – 3:00 · Close**
-> "Built with Sarvam AI for Indian speech, with a free fallback so it always works. Next: a 1,000-woman pilot with ASHA workers in one district. No one should need an agent to claim what they're owed."
+> "It also handles the old-age pension, and offers it automatically when someone isn't eligible for the widow pension. Built with Sarvam AI for Indian speech, with a free fallback so it always works. Next: a 1,000-woman pilot with ASHA workers in one district. No one should need an agent to claim what they're owed."
 
 Upload to YouTube as **Unlisted** (not Private), check it is **3:00 or shorter**, and paste the link into the submission.

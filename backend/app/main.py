@@ -16,13 +16,12 @@ from pydantic import BaseModel, Field
 
 from . import extract, providers, store
 from .pdf import render_pdf
-from .schemes import FIELDS, SCHEMES, public_config
+from .schemes import FIELD_BY_ID, FLOWS, SCHEMES, public_config, scheme_fields
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("saathi")
 
 app = FastAPI(title="Sarkari Saathi", version="1.0.0")
-FIELD_BY_ID = {f["id"]: f for f in FIELDS}
 
 # ------------------------------------------------------------ guard rails
 _hits: dict[str, deque] = defaultdict(deque)
@@ -73,6 +72,16 @@ class ApplicationIn(BaseModel):
     scheme: str
     data: dict[str, FieldValue]
     docs: dict[str, str] = {}  # doc_id -> data URL (jpeg)
+
+
+class EventIn(BaseModel):
+    session: str = Field(max_length=40)
+    type: str = Field(max_length=30)
+    lang: str | None = None
+    scheme: str | None = None
+    field: str | None = Field(None, max_length=40)
+    detail: str | None = Field(None, max_length=60)
+    ms: int | None = None
 
 
 class StatusIn(BaseModel):
@@ -167,17 +176,20 @@ async def understand(body: UnderstandIn, request: Request):
 
 @app.post("/api/applications")
 def create_application(body: ApplicationIn):
-    if body.scheme not in SCHEMES or not SCHEMES[body.scheme]["available"]:
+    if body.scheme not in FLOWS:
         raise HTTPException(400, "scheme not available")
     errors = {}
     clean = {}
-    for f in FIELDS:
+    for f in scheme_fields(body.scheme):
         fv = body.data.get(f["id"])
         val = fv.value if fv else None
         err = extract.validate(f["type"], val)
         if err:
             errors[f["id"]] = err
         clean[f["id"]] = {"value": val, "value_en": fv.value_en if fv else None}
+    age = clean.get("age", {}).get("value")
+    if "age" not in errors and age and int(age) < FLOWS[body.scheme]["min_age"]:
+        errors["age"] = "below_min_age"
     if errors:
         return JSONResponse({"errors": errors}, status_code=422)
     app_id = store.create(body.lang, body.scheme, clean, list(body.docs))
@@ -206,6 +218,13 @@ def application_pdf(app_id: str):
                     headers={"Content-Disposition": f'inline; filename="{a["id"]}.pdf"'})
 
 
+@app.post("/api/events")
+def event(body: EventIn):
+    # Anonymous funnel events (no personal data) for the impact metrics.
+    store.add_event(body.session, body.type, body.lang, body.scheme, body.field, body.detail, body.ms)
+    return {"ok": True}
+
+
 def _admin_ok(request: Request):
     token = os.getenv("ADMIN_TOKEN", "").strip()
     if token and request.query_params.get("token") != token:
@@ -216,6 +235,12 @@ def _admin_ok(request: Request):
 def admin_list(request: Request):
     _admin_ok(request)
     return store.list_all()
+
+
+@app.get("/api/admin/metrics")
+def admin_metrics(request: Request):
+    _admin_ok(request)
+    return store.metrics()
 
 
 @app.post("/api/admin/applications/{app_id}/status")

@@ -36,14 +36,18 @@ Every paid call has a per-IP rate limit and a daily cap (`RATE_LIMIT_PER_MIN`, `
 
 ## The hero flow (what to try)
 
+Two schemes work end to end: **widow pension** and **old-age pension**.
+
 1. Pick **हिंदी**, **తెలుగు** or **English**.
-2. Say *"Mere pati nahi rahe, mujhe pension chahiye"* (or "My husband passed away, I need a pension").
-3. Answer three yes/no eligibility questions.
+2. Say *"Mere pati nahi rahe, mujhe pension chahiye"* (or *"నాకు వృద్ధాప్య పింఛను కావాలి"* for the old-age pension).
+3. Answer three yes/no eligibility questions. Not eligible for the widow pension? If she is 60 or older, the app offers the old-age pension instead.
 4. Answer 10 form questions by voice. Each answer is **read back** and confirmed. Numbers are read digit by digit in groups.
 5. Photograph 3 documents (or say "next").
 6. Hear the whole form read back. Say "okay" to submit, or say what to change ("naam galat hai").
 7. Get a **tracking ID** and a **PDF** of the filled form (Aadhaar and account numbers masked).
-8. In `/admin`, approve it or send it back with a reason, then tap **Check status**: she hears the result and the reason in her language.
+8. Share the tracking number on **WhatsApp** in one tap (the link opens the status check).
+9. In `/admin`, approve it or send it back with a reason, then tap **Check status**: she hears the result and the reason in her language.
+10. `/admin` also shows **live impact metrics**: started → submitted funnel, share finished by voice alone, median time to apply, answers right first time, and which mistakes were caught. Only anonymous session events are recorded, never names or numbers.
 
 ### When things go wrong (built in)
 
@@ -51,6 +55,9 @@ Every paid call has a per-IP rate limit and a daily cap (`RATE_LIMIT_PER_MIN`, `
 |---|---|
 | Misheard name, number or date | Reads it back and waits for "haan". "Nahi" asks again. Any other reply is treated as a corrected answer. |
 | Invalid number | Validates Aadhaar (12 digits, cannot start with 0/1), mobile (10 digits, starts 6 to 9), IFSC (`AAAA0XXXXXX`), account (9 to 18 digits) and explains the format in her language |
+| One Aadhaar digit misheard | Checks the Aadhaar **Verhoeff checksum**, so a single wrong or swapped digit is caught before submission |
+| AI guesses a number wrong | For numbers, dates and codes the deterministic, validated parser wins; the AI is only a fallback (it once turned Telugu "అరవై రెండు", 62, into 72) |
+| Age below the scheme limit | Caught on the age field (18+ widow, 60+ old-age) with a chance to correct a mishearing |
 | Noise or silence | "I could not hear that clearly." After 2 tries it stops auto-listening and shows a big keypad or text box **for that field only** |
 | Mixed languages | Number words in Hindi, Telugu and English, Devanagari and Telugu digits, Hinglish fillers ("mera naam … hai") all understood |
 | She wants to go back or hear again | Say "wapas" / "dobara" (or వెనక్కి / మళ్ళీ) at any point |
@@ -74,8 +81,9 @@ FastAPI (Python)
 
 - `backend/app/extract.py`: offline understanding (number words, dates, IFSC letters, fillers, yes/no, commands)
 - `backend/app/providers.py`: Sarvam and OpenAI clients, all fail-safe
-- `backend/app/schemes.py`: schemes, eligibility questions and form fields in 3 languages (a new scheme = new config)
-- `backend/tests/`: frozen test set (48 cases) for the understanding layer
+- `backend/app/schemes.py`: schemes, eligibility questions, form fields and documents in 3 languages (old-age pension was added as pure config)
+- `backend/tests/`: frozen test set (52 cases) for the understanding layer
+- `e2e/voice_flow_test.py`: full voice runs with a simulated speaker (Hindi widow pension, Telugu old-age pension, English scheme switch)
 
 Run the tests without Docker:
 
@@ -87,6 +95,7 @@ cd backend && pip install -r requirements.txt pytest && python -m pytest -q
 
 - The government portal submission is **mocked**: the prototype produces a ready-to-file PDF and a local tracking ID. Real state portals (for example the NSAP / state SSPs) need a partnership or a CSC operator to file.
 - Eligibility rules differ by state (age bands, income limits). The questions are config, not code.
+- Ration card, PM-Kisan and Ayushman Bharat are recognised but not built yet ("coming soon").
 - Telugu speech output in demo mode depends on a Telugu voice being installed on the device. With a Sarvam key it always works.
 
 ---

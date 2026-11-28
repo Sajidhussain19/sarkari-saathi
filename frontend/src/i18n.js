@@ -28,9 +28,19 @@ const S = {
     en: (s) => `You want to apply for ${s}, right?`,
   },
   comingSoon: {
-    hi: (s) => `${s} जल्द आ रहा है। अभी मैं विधवा पेंशन का फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
-    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు పింఛను ఫారం నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
-    en: (s) => `${s} is coming soon. Right now I can fill the widow pension form. Anything else I can help with?`,
+    hi: (s) => `${s} जल्द आ रहा है। अभी मैं विधवा पेंशन और वृद्धावस्था पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
+    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు పింఛను, వృద్ధాప్య పింఛను ఫారాలు నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
+    en: (s) => `${s} is coming soon. Right now I can fill the widow pension and old-age pension forms. Anything else I can help with?`,
+  },
+  offerOldAge: {
+    hi: 'लेकिन अगर आपकी उम्र साठ साल या उससे ज़्यादा है, तो मैं वृद्धावस्था पेंशन का फ़ॉर्म भर सकती हूँ। क्या आपकी उम्र साठ साल या ज़्यादा है?',
+    te: 'కానీ మీ వయస్సు అరవై సంవత్సరాలు లేదా ఎక్కువ అయితే, వృద్ధాప్య పింఛను ఫారం నింపగలను. మీ వయస్సు అరవై లేదా ఎక్కువా?',
+    en: 'But if you are sixty or older, I can fill the old-age pension form instead. Are you sixty or older?',
+  },
+  shareText: {
+    hi: (id, url) => `मेरा सरकारी साथी आवेदन नंबर: ${id}. स्थिति देखें: ${url}`,
+    te: (id, url) => `నా సర్కారీ సాథీ దరఖాస్తు నంబర్: ${id}. స్థితి చూడండి: ${url}`,
+    en: (id, url) => `My Sarkari Saathi application number: ${id}. Check status: ${url}`,
   },
   eligIntro: {
     hi: 'पहले तीन छोटे सवाल, हाँ या ना में जवाब दीजिए।',
@@ -43,9 +53,9 @@ const S = {
     en: 'Great, you look eligible for this pension. Now let us fill the form, one question at a time.',
   },
   eligFail: {
-    hi: 'शायद आप वृद्धावस्था पेंशन के लिए योग्य हों। वह जल्द आ रहा है। शुरू से करने के लिए "शुरू" बटन दबाइए।',
-    te: 'మీరు వృద్ధాప్య పింఛనుకు అర్హులు కావచ్చు. అది త్వరలో వస్తుంది. మళ్ళీ మొదలుపెట్టడానికి "మొదలు" నొక్కండి.',
-    en: 'You may qualify for the old-age pension instead. That is coming soon. Tap "Start over" to begin again.',
+    hi: 'माफ़ कीजिए, अभी आप इस योजना के लिए योग्य नहीं लगतीं। दूसरी मदद के लिए "शुरू से" बटन दबाइए, या पंचायत या CSC केंद्र पर पूछिए।',
+    te: 'క్షమించండి, ప్రస్తుతం మీరు ఈ పథకానికి అర్హులుగా కనిపించడం లేదు. వేరే సహాయం కోసం "మొదలు నుండి" నొక్కండి, లేదా పంచాయతీ లేదా CSC కేంద్రంలో అడగండి.',
+    en: 'Sorry, you do not seem eligible for this scheme right now. Tap "Start over" for other help, or ask at the panchayat or CSC centre.',
   },
   youSaid: {
     hi: (v) => `आपने कहा: ${v}। क्या यह सही है?`,
@@ -65,9 +75,9 @@ const S = {
     en: 'No problem, you can also tap it in using the buttons below.',
   },
   docsIntro: {
-    hi: 'अब तीन कागज़ों की फ़ोटो लेनी है: आधार कार्ड, पति का मृत्यु प्रमाण पत्र, और बैंक पासबुक का पहला पन्ना। कैमरा बटन दबाइए। अगर अभी नहीं हैं, तो "आगे" कहिए।',
-    te: 'ఇప్పుడు మూడు పత్రాల ఫోటో తీయాలి: ఆధార్ కార్డు, భర్త మరణ ధృవీకరణ పత్రం, బ్యాంక్ పాస్‌బుక్ మొదటి పేజీ. కెమెరా బటన్ నొక్కండి. ఇప్పుడు లేకపోతే "ముందుకు" అనండి.',
-    en: 'Now take photos of three papers: Aadhaar card, husband\'s death certificate, and the first page of your bank passbook. Tap the camera button. If you do not have them now, say "next".',
+    hi: (list) => `अब इन कागज़ों की फ़ोटो लेनी है: ${list}। कैमरा बटन दबाइए। अगर अभी नहीं हैं, तो "आगे" कहिए।`,
+    te: (list) => `ఇప్పుడు ఈ పత్రాల ఫోటో తీయాలి: ${list}. కెమెరా బటన్ నొక్కండి. ఇప్పుడు లేకపోతే "ముందుకు" అనండి.`,
+    en: (list) => `Now take photos of these papers: ${list}. Tap the camera button. If you do not have them now, say "next".`,
   },
   docTaken: { hi: 'फ़ोटो मिल गई।', te: 'ఫోటో వచ్చింది.', en: 'Got the photo.' },
   reviewIntro: {
@@ -110,6 +120,7 @@ const S = {
     takePhoto: { hi: 'फ़ोटो लें', te: 'ఫోటో తీయండి', en: 'Take photo' },
     retake: { hi: 'दोबारा लें', te: 'మళ్ళీ తీయండి', en: 'Retake' },
     downloadPdf: { hi: 'फ़ॉर्म PDF देखें', te: 'ఫారం PDF చూడండి', en: 'View form PDF' },
+    shareWhatsApp: { hi: 'व्हाट्सऐप पर भेजें', te: 'వాట్సాప్‌లో పంపండి', en: 'Share on WhatsApp' },
     checkStatus: { hi: 'स्थिति जानें', te: 'స్థితి తెలుసుకోండి', en: 'Check status' },
     trackPrompt: { hi: 'पुराने आवेदन की स्थिति जानें', te: 'పాత దరఖాస్తు స్థితి', en: 'Check an earlier application' },
     typeInstead: { hi: 'लिखकर भरें', te: 'టైప్ చేసి నింపండి', en: 'Type instead' },
@@ -138,6 +149,16 @@ const S = {
     bad_age: { hi: 'उम्र अठारह से एक सौ बीस के बीच बताइए, जैसे "पचपन"।', te: 'వయస్సు 18 నుండి 120 మధ్య చెప్పండి.', en: 'Please say an age between 18 and 120, like "fifty five".' },
     bad_phone: { hi: 'मोबाइल नंबर दस अंकों का होता है और छह, सात, आठ या नौ से शुरू होता है।', te: 'మొబైల్ నంబర్ పది అంకెలు, 6, 7, 8 లేదా 9తో మొదలవుతుంది.', en: 'A mobile number has ten digits and starts with 6, 7, 8 or 9.' },
     bad_aadhaar: { hi: 'आधार नंबर बारह अंकों का होता है। चार-चार अंक रुककर बोलिए।', te: 'ఆధార్ నంబర్ పన్నెండు అంకెలు. నాలుగు నాలుగుగా చెప్పండి.', en: 'An Aadhaar number has twelve digits. Say four at a time.' },
+    bad_aadhaar_check: {
+      hi: 'यह आधार नंबर सही नहीं लगता, शायद एक अंक गलत सुनाई दिया। कार्ड देखकर फिर से चार-चार अंक बोलिए।',
+      te: 'ఈ ఆధార్ నంబర్ సరిగ్గా లేదు, ఒక అంకె తప్పుగా వినిపించి ఉండవచ్చు. కార్డు చూసి మళ్ళీ నాలుగు నాలుగుగా చెప్పండి.',
+      en: 'That Aadhaar number does not look valid; one digit may have been misheard. Please read it from the card again, four digits at a time.',
+    },
+    below_min_age: {
+      hi: 'इस पेंशन के लिए उम्र कम है। अगर उम्र गलत सुनाई दी है तो दोबारा बताइए।',
+      te: 'ఈ పింఛనుకు వయస్సు తక్కువగా ఉంది. వయస్సు తప్పుగా వినిపిస్తే మళ్ళీ చెప్పండి.',
+      en: 'This age is below the limit for this pension. If I heard it wrong, please say it again.',
+    },
     bad_account: { hi: 'खाता नंबर नौ से अठारह अंकों का होता है। पासबुक देखकर बोलिए।', te: 'ఖాతా నంబర్ 9 నుండి 18 అంకెలు. పాస్‌బుక్ చూసి చెప్పండి.', en: 'An account number has 9 to 18 digits. Read it from your passbook.' },
     bad_ifsc: { hi: 'IFSC कोड में ग्यारह अक्षर होते हैं, जैसे एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार।', te: 'IFSC కోడ్‌లో 11 అక్షరాలు ఉంటాయి, ఉదా: SBIN0001234.', en: 'An IFSC code has 11 characters, like S B I N zero zero zero one two three four.' },
     bad_date: { hi: 'तारीख, महीना और साल बताइए, जैसे "पंद्रह मार्च दो हज़ार चौबीस"।', te: 'తేదీ, నెల, సంవత్సరం చెప్పండి, ఉదా: "15 మార్చి 2024".', en: 'Please say the day, month and year, like "15 March 2024".' },

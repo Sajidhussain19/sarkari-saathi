@@ -6,10 +6,21 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
 LANG = sys.argv[2] if len(sys.argv) > 2 else "hi"
 PHRASES = {
+    # Hindi widow pension, with a wrong mobile number and a misheard Aadhaar digit (checksum) on the way.
     "hi": ["मेरे पति नहीं रहे मुझे पेंशन चाहिए", "हाँ", "हाँ", "हाँ जी", "हाँ",
            "मेरा नाम कमला देवी है", "हाँ", "रमेश कुमार", "हाँ", "15 मार्च 2024", "हाँ", "पचपन साल", "हाँ",
-           "रामपुर", "हाँ", "गया", "हाँ", "987", "98765 43210", "हाँ", "2345 6789 0123", "हाँ",
+           "रामपुर", "हाँ", "गया", "हाँ", "987", "98765 43210", "हाँ", "2345 6789 0123", "2345 6789 0124", "हाँ",
            "334567891", "हाँ", "एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार", "हाँ", "आगे", "ठीक है"],
+    # Telugu old-age pension, with an age below 60 caught and corrected.
+    "te": ["నాకు వృద్ధాప్య పింఛను కావాలి", "అవును", "అవును", "అవును", "అవును",
+           "నా పేరు లక్ష్మమ్మ", "అవును", "వెంకటేశ్వర్లు", "అవును", "యాభై ఐదు", "అరవై ఐదు", "అవును",
+           "కొండాపూర్", "అవును", "నల్గొండ", "అవును", "98765 43210", "అవును", "2345 6789 0124", "అవును",
+           "334567891", "అవును", "SBIN0001234", "అవును", "ముందుకు", "సరే"],
+    # English: not a widow -> offered old-age pension -> completes it.
+    "en": ["I need a widow pension", "yes", "yes", "no", "yes", "yes", "yes", "yes",
+           "my name is Ram Lal", "yes", "Shyam Lal", "yes", "sixty eight", "yes", "Rampur", "yes", "Gaya", "yes",
+           "9876543210", "yes", "234567890124", "yes", "334567891", "yes", "S B I N zero zero zero one two three four", "yes",
+           "next", "okay"],
 }[LANG]
 
 FAKE_SR = """
@@ -40,7 +51,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(BASE)
     pg.evaluate(f"window.__queue = {PHRASES!r}")
-    pg.get_by_text("हिंदी" if LANG == "hi" else "English").click()
+    pg.get_by_text({"hi": "हिंदी", "te": "తెలుగు", "en": "English"}[LANG]).click()
     t0 = time.time()
     try:
         pg.wait_for_selector(".track-id", timeout=240000)

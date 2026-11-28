@@ -184,3 +184,21 @@ li.filled .fval { animation: pop .45s ease; }
   .ghost { font-size: 13px; padding: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* WhatsApp share */
+.whatsapp { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 14px; font-weight: 700; font-size: 17px; text-decoration: none; background: #dcfce7; color: #166534; }
+.whatsapp:hover { background: #bbf7d0; }
+
+/* officer metrics */
+.metrics { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 18px; margin-bottom: 18px; }
+.metrics h2 { margin: 0 0 4px; font-size: 18px; }
+.metrics .note { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi { background: #fafaf9; border-radius: 14px; padding: 12px 14px; }
+.kpi b { display: block; font-size: 26px; color: var(--brand-2); line-height: 1.1; }
+.kpi span { font-size: 13px; color: var(--muted); }
+.funnel { display: grid; gap: 6px; margin: 14px 0 6px; }
+.funnel div { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 10px; font-size: 14px; }
+.funnel i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--brand), #14b8a6); min-width: 2px; }
+.funnel em { font-style: normal; font-weight: 700; text-align: right; }
+.caught { font-size: 14px; color: var(--ink); margin: 10px 0 0; padding-left: 18px; }

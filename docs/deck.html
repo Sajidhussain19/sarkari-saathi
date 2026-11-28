@@ -30,6 +30,7 @@ th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing:
 .flow b { display: block; font-size: 30px; color: #f59e0b; }
 .quote { font-size: 30px; line-height: 1.4; border-left: 6px solid #f59e0b; padding-left: 24px; margin: 0 0 22px; }
 .pill { display: inline-block; background: #fef3c7; color: #92400e; padding: 6px 14px; border-radius: 999px; font-size: 18px; font-weight: 700; margin: 0 8px 8px 0; }
+table.tight th, table.tight td { padding: 6px 12px; font-size: 16px; }
 .src { position: absolute; bottom: 52px; left: 80px; right: 80px; font-size: 13px; color: #78716c; margin: 0; }
 </style></head><body>
 
@@ -93,7 +94,7 @@ th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing:
 </section>
 
 <section class="s">
-  <p class="k">The solution: one core flow, end to end</p>
+  <p class="k">The solution: one core flow, two schemes, end to end</p>
   <h2>From "I need a pension" to a filled form and tracking ID</h2>
   <div class="flow">
     <div><b>1</b>She speaks her need in her language. The app finds the scheme.</div>
@@ -103,20 +104,22 @@ th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing:
     <div><b>5</b>Whole form read aloud. "Theek hai" to submit, or "naam galat hai" to fix.</div>
     <div><b>6</b>Tracking ID, filled PDF, and status updates spoken in her language.</div>
   </div>
-  <p style="margin-top:28px">The form fills in live on screen as she talks. Hindi, Telugu and English, including mixed speech. Officer view to approve or send back with a reason, which she then hears explained in plain words.</p>
+  <p style="margin-top:24px">Works today for the <b>widow pension</b> and the <b>old-age pension</b>; if she is not eligible for one, it offers the other. The form fills in live as she talks, in Hindi, Telugu or English, including mixed speech. One tap shares the tracking number on WhatsApp. An officer view approves or sends back with a reason, which she then hears in plain words.</p>
   <div class="foot"><span>Sarkari Saathi</span><span>5</span></div>
 </section>
 
 <section class="s">
   <p class="k">Designed for things going wrong</p>
   <h2>Accuracy and trust are built into the flow</h2>
-  <table>
+  <table class="tight">
     <tr><th>Risk</th><th>What Sarkari Saathi does</th></tr>
     <tr><td>Misheard name or number</td><td>Reads it back (numbers digit by digit, in groups) and waits for "haan". Any other reply is treated as a correction.</td></tr>
-    <tr><td>Invalid data</td><td>Validates Aadhaar, mobile, account and IFSC formats, and explains the right format in her language.</td></tr>
+    <tr><td>Invalid data</td><td>Validates mobile, account and IFSC formats, and the Aadhaar check digit (Verhoeff), so one misheard digit is caught.</td></tr>
+    <tr><td>AI guesses a number wrong</td><td>For numbers, dates and codes our validated parser wins; the AI is only a fallback. (We caught it turning Telugu "62" into "72".)</td></tr>
     <tr><td>Noise, silence, strong accent</td><td>Asks again; after two tries shows a big keypad or text box for that field only.</td></tr>
     <tr><td>Mixed languages</td><td>Understands Hindi, Telugu and English number words, months, IFSC letters and Hinglish fillers, in any script.</td></tr>
     <tr><td>Lost connection</td><td>Saves progress after every answer; she can resume.</td></tr>
+    <tr><td>Not eligible</td><td>Explains why in one sentence and offers the scheme she may qualify for.</td></tr>
     <tr><td>AI provider down or over budget</td><td>Falls back to free browser speech and offline understanding. The flow never stops.</td></tr>
   </table>
   <div class="foot"><span>Sarkari Saathi</span><span>6</span></div>
@@ -129,9 +132,10 @@ th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing:
     <tr><th>Layer</th><th>Tool</th><th>Fallback</th></tr>
     <tr><td>Speech to text</td><td>Sarvam AI Saaras (Indian languages, code-mixed speech, auto language detect)</td><td>Browser speech recognition (hi-IN, te-IN, en-IN)</td></tr>
     <tr><td>Voice output</td><td>Sarvam AI Bulbul (natural Indian voices)</td><td>Browser speech synthesis</td></tr>
-    <tr><td>Understanding answers</td><td>OpenAI model, JSON output, checked by our validators</td><td>Offline rule engine with a frozen 48-case test set</td></tr>
+    <tr><td>Understanding answers</td><td>OpenAI model for names, places and intent, checked by our validators</td><td>Offline rule engine (52-case frozen test set); always wins for numbers</td></tr>
     <tr><td>App</td><td>React (mobile-first, installable), FastAPI, SQLite</td><td>Runs fully offline-capable in demo mode</td></tr>
-    <tr><td>Output</td><td>PDF via WeasyPrint with Noto fonts (correct Hindi and Telugu shaping), sensitive numbers masked</td><td>—</td></tr>
+    <tr><td>Output</td><td>PDF via WeasyPrint with Noto fonts (correct Hindi and Telugu shaping), sensitive numbers masked; WhatsApp share</td><td>—</td></tr>
+    <tr><td>Measurement</td><td>Anonymous funnel events → live impact metrics in the officer view</td><td>—</td></tr>
   </table>
   <p class="src">API keys stay on the server. Per-IP rate limit and a daily cap on paid calls.</p>
   <div class="foot"><span>Sarkari Saathi</span><span>7</span></div>
@@ -143,7 +147,7 @@ th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing:
   <div class="cols">
     <div><p class="big">3 crore</p><p>people already get NSAP pensions; each needed an application, renewals and life certificates.</p></div>
     <div><p class="big">4.3 crore</p><p>widows in India (Census 2011): our first wedge.</p></div>
-    <div><p class="big">5 schemes</p><p>recognised today; each new scheme is configuration, not code.</p></div>
+    <div><p class="big">2 + 3</p><p>schemes working + recognised. Old-age pension was added as configuration, not code.</p></div>
   </div>
   <h3 style="font-size:24px;margin:22px 0 8px;color:#0f766e">Who pays</h3>
   <ul>
@@ -173,11 +177,11 @@ th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing:
   <p class="k">Launch plan</p>
   <h2>Pilot with helpers first, then scale through CSCs</h2>
   <div class="cols">
-    <div class="card"><h3>0 to 3 months · Pilot</h3><p>One district, 10 villages, about 1,000 women, with ASHA / SHG volunteers who already help with forms. Widow pension only.</p><p style="margin-top:10px"><b>Targets:</b> 70% finish without help · 80% accepted first time · under 15 minutes · zero paid to agents.</p></div>
-    <div class="card"><h3>3 to 9 months · Scale</h3><p>Partner with CSC operators in two states (Hindi and Telugu). Add old-age pension and ration card. Status updates by SMS and voice call.</p></div>
+    <div class="card"><h3>0 to 3 months · Pilot</h3><p>One district, 10 villages, about 1,000 applicants, with ASHA / SHG volunteers who already help with forms. Widow and old-age pension.</p><p style="margin-top:10px"><b>Targets:</b> 70% finish without help · 80% accepted first time · under 15 minutes · zero paid to agents.</p></div>
+    <div class="card"><h3>3 to 9 months · Scale</h3><p>Partner with CSC operators in two states (Hindi and Telugu). Add ration card and disability pension. Status updates by SMS and voice call.</p></div>
     <div class="card"><h3>9 to 18 months · Platform</h3><p>State department integrations, more languages, a missed-call / IVR channel for feature phones, and renewals and life certificates by voice.</p></div>
   </div>
-  <p style="margin-top:28px"><b>How we will know it works:</b> completion rate, first-time acceptance rate, time to apply, and the number of women receiving a first pension payment within 60 days.</p>
+  <p style="margin-top:24px"><b>How we will know it works:</b> the officer view already measures, live and anonymously, the started → submitted funnel, the share finished by voice alone, median time to apply, answers right first time and mistakes caught. The pilot adds first-time acceptance and first payment within 60 days.</p>
   <div class="foot"><span>Sarkari Saathi</span><span>10</span></div>
 </section>
 

@@ -15,6 +15,8 @@ TODAY = date(2026, 11, 28)
     ("I am a widow and need pension", "widow_pension"),
     ("mujhe ration card banwana hai", "ration_card"),
     ("बुढ़ापा पेंशन चाहिए", "old_age_pension"),
+    ("budhape ki pension chahiye", "old_age_pension"),
+    ("నాకు వృద్ధాప్య పింఛను కావాలి", "old_age_pension"),
     ("pension chahiye", "widow_pension"),
     ("aaj mausam kaisa hai", None),
 ])
@@ -53,7 +55,7 @@ def test_commands(text, cmd):
     ("phone", "nine eight seven six five four three two one zero", "9876543210"),
     ("phone", "+91 98765 43210", "9876543210"),
     ("phone", "नौ आठ सात छह पांच चार तीन दो एक शून्य", "9876543210"),
-    ("aadhaar", "2345 6789 0123", "234567890123"),
+    ("aadhaar", "2345 6789 0124", "234567890124"),
     ("account", "double three four five six seven eight nine one", "334567891"),
     ("ifsc", "S B I N zero zero zero one two three four", "SBIN0001234"),
     ("ifsc", "एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार", "SBIN0001234"),
@@ -70,6 +72,7 @@ def test_fields(ftype, text, value):
     ("phone", "12345", "bad_phone"),
     ("aadhaar", "1234 5678 9012", "bad_aadhaar"),   # cannot start with 1
     ("aadhaar", "2345 6789", "bad_aadhaar"),
+    ("aadhaar", "2345 6789 0123", "bad_aadhaar_check"),  # one digit misheard: checksum fails
     ("ifsc", "S B I N 1234", "bad_ifsc"),
     ("age", "paanch", "bad_age"),
     ("date", "15 March 2030", "bad_date"),          # future

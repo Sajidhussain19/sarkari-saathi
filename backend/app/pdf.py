@@ -4,7 +4,7 @@ from __future__ import annotations
 import html
 from datetime import datetime
 
-from .schemes import DOCUMENTS, FIELDS, SCHEMES
+from .schemes import SCHEMES, scheme_docs, scheme_fields
 
 CSS = """
 @page { size: A4; margin: 18mm 16mm; @bottom-center { content: "Prepared with Sarkari Saathi · Page " counter(page); font-size: 8pt; color: #6b7280; } }
@@ -46,7 +46,7 @@ def render_html(app: dict) -> str:
     data = app["data"]
     scheme = SCHEMES.get(app["scheme"], {}).get("name", {})
     rows = []
-    for f in FIELDS:
+    for f in scheme_fields(app['scheme']):
         v = data.get(f["id"], {}) or {}
         val, val_en = v.get("value", ""), v.get("value_en") or ""
         shown = html.escape(_fmt(f["type"], val))
@@ -56,7 +56,7 @@ def render_html(app: dict) -> str:
             label += f'<div class="en">{html.escape(f["label"][lang])}</div>'
         rows.append(f"<tr><th>{label}</th><td>{shown}{extra}</td></tr>")
     docs = []
-    for d in DOCUMENTS:
+    for d in scheme_docs(app['scheme']):
         ok = d["id"] in app.get("docs", [])
         docs.append(f"<tr><th>{html.escape(d['label']['en'])}</th><td>{'Attached ✓' if ok else 'To be submitted at office'}</td></tr>")
     created = datetime.fromtimestamp(app["created"]).strftime("%d %b %Y, %I:%M %p")
@@ -74,7 +74,7 @@ def render_html(app: dict) -> str:
 <div class="decl">Every detail above was read back to the applicant aloud in her language and confirmed by her before submission.
 I declare that the information given is true to the best of my knowledge.</div>
 <div class="sign"><div>Applicant's signature / thumb impression</div><div>Verifying officer</div></div>
-<div class="note">Prototype output. Aadhaar and bank numbers are masked on this printout. Formats vary by state; this layout follows the common fields of state widow-pension forms.</div>
+<div class="note">Prototype output. Aadhaar and bank numbers are masked on this printout. Formats vary by state; this layout follows the common fields of state pension forms.</div>
 </body></html>"""
 
 

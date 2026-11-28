@@ -23,6 +23,10 @@ def _conn():
             id TEXT PRIMARY KEY, created REAL, lang TEXT, scheme TEXT,
             data TEXT, docs TEXT, status TEXT, reason TEXT)"""
     )
+    c.execute(
+        """CREATE TABLE IF NOT EXISTS events (
+            ts REAL, session TEXT, type TEXT, lang TEXT, scheme TEXT, field TEXT, detail TEXT, ms INTEGER)"""
+    )
     return c
 
 
@@ -75,3 +79,47 @@ def save_doc(app_id: str, doc_id: str, content: bytes) -> str:
     path = folder / f"{doc_id}.jpg"
     path.write_bytes(content)
     return str(path)
+
+
+# ------------------------------------------------------------------ impact metrics
+EVENT_TYPES = {"start", "scheme", "eligible", "ineligible", "field_ok", "field_error", "typed", "submitted"}
+
+
+def add_event(session, etype, lang, scheme, field, detail, ms):
+    if etype not in EVENT_TYPES:
+        return
+    with _conn() as c:
+        c.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?)", (time.time(), session, etype, lang, scheme, field, detail, ms))
+
+
+def metrics() -> dict:
+    with _conn() as c:
+        def sessions(etype):
+            return c.execute("SELECT COUNT(DISTINCT session) FROM events WHERE type=?", (etype,)).fetchone()[0]
+
+        funnel = {k: sessions(k) for k in ("start", "scheme", "eligible", "submitted")}
+        times = [r[0] for r in c.execute("SELECT ms FROM events WHERE type='submitted' AND ms IS NOT NULL")]
+        unaided = c.execute(
+            "SELECT COUNT(DISTINCT session) FROM events WHERE type='submitted' AND session NOT IN "
+            "(SELECT DISTINCT session FROM events WHERE type='typed')").fetchone()[0]
+        by_lang = {r[0]: r[1] for r in c.execute(
+            "SELECT lang, COUNT(DISTINCT session) FROM events WHERE type='submitted' GROUP BY lang")}
+        by_scheme = {r[0]: r[1] for r in c.execute(
+            "SELECT scheme, COUNT(DISTINCT session) FROM events WHERE type='submitted' GROUP BY scheme")}
+        ok = c.execute("SELECT COUNT(*) FROM events WHERE type='field_ok'").fetchone()[0]
+        err = c.execute("SELECT COUNT(*) FROM events WHERE type='field_error'").fetchone()[0]
+        caught = [{"field": r[0], "error": r[1], "count": r[2]} for r in c.execute(
+            "SELECT field, detail, COUNT(*) n FROM events WHERE type='field_error' GROUP BY field, detail ORDER BY n DESC LIMIT 6")]
+        statuses = {r[0]: r[1] for r in c.execute("SELECT status, COUNT(*) FROM applications GROUP BY status")}
+    done = funnel["submitted"]
+    return {
+        "funnel": funnel,
+        "completion_rate": round(done / funnel["start"], 3) if funnel["start"] else None,
+        "unaided_rate": round(unaided / done, 3) if done else None,
+        "median_minutes": round(sorted(times)[len(times) // 2] / 60000, 1) if times else None,
+        "first_try_rate": round(ok / (ok + err), 3) if ok + err else None,
+        "errors_caught": caught,
+        "by_language": by_lang,
+        "by_scheme": by_scheme,
+        "applications": statuses,
+    }
