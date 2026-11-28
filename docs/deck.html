@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sarkari Saathi · Pitch deck</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", sans-serif; color: #1c1917; }
+.s { width: 1280px; height: 720px; padding: 64px 80px; page-break-after: always; position: relative; background: #fffbf5; overflow: hidden; }
+.s:last-child { page-break-after: auto; }
+.s.dark { background: #0f766e; color: #fff; }
+.k { font-size: 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f766e; margin: 0 0 14px; }
+.dark .k { color: #fcd34d; }
+h1 { font-size: 64px; line-height: 1.08; margin: 0 0 18px; }
+h2 { font-size: 44px; line-height: 1.12; margin: 0 0 26px; }
+p, li, td, th { font-size: 22px; line-height: 1.45; }
+.sub { font-size: 28px; color: #57534e; margin: 0; }
+.dark .sub { color: #ccfbf1; }
+ul { margin: 0; padding-left: 26px; } li { margin-bottom: 10px; }
+.cols { display: flex; gap: 36px; } .cols > div { flex: 1; }
+.card { background: #fff; border-radius: 22px; padding: 24px 26px; border: 1px solid #e7e5e4; }
+.card h3 { margin: 0 0 8px; font-size: 24px; color: #0f766e; }
+.card p { margin: 0; font-size: 19px; }
+.big { font-size: 50px; font-weight: 800; color: #0f766e; line-height: 1; margin: 0 0 6px; }
+.foot { position: absolute; bottom: 26px; left: 80px; right: 80px; display: flex; justify-content: space-between; font-size: 14px; color: #a8a29e; }
+.dark .foot { color: #99f6e4; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e7e5e4; vertical-align: top; font-size: 18px; }
+th { color: #0f766e; font-size: 17px; text-transform: uppercase; letter-spacing: 1px; }
+.flow { display: flex; gap: 12px; margin-top: 8px; }
+.flow div { flex: 1; background: #fff; border: 2px solid #99f6e4; border-radius: 18px; padding: 16px 14px; font-size: 17px; line-height: 1.35; }
+.flow b { display: block; font-size: 30px; color: #f59e0b; }
+.quote { font-size: 30px; line-height: 1.4; border-left: 6px solid #f59e0b; padding-left: 24px; margin: 0 0 22px; }
+.pill { display: inline-block; background: #fef3c7; color: #92400e; padding: 6px 14px; border-radius: 999px; font-size: 18px; font-weight: 700; margin: 0 8px 8px 0; }
+.src { position: absolute; bottom: 52px; left: 80px; right: 80px; font-size: 13px; color: #78716c; margin: 0; }
+</style></head><body>
+
+<section class="s dark">
+  <p class="k">Scaler × Wispr Flow · India Runs on Voice · Round 2 · Civic services</p>
+  <h1>सरकारी साथी<br>Sarkari Saathi</h1>
+  <p class="sub" style="font-size:34px">Speak, and we fill the government form.</p>
+  <p style="margin-top:40px;font-size:24px;max-width:900px">A voice assistant that helps people who cannot read or type forms apply for the welfare benefits they are already owed, in Hindi, Telugu or English.</p>
+  <div class="foot"><span>Team: Sajid Hussain Shaik, Vishnu Teja Regula</span><span>Independent prototype, not a government service</span></div>
+</section>
+
+<section class="s">
+  <p class="k">The problem</p>
+  <h2>The scheme exists. The form is the wall.</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>India counted about <b>4.3 crore widows</b> in Census 2011. The central widow pension (IGNWPS) reaches about <b>67 lakh</b> women; state schemes add more, but many eligible women are never enrolled.</li>
+        <li>Forms are long, in formal English or official Hindi, and must be typed: "applicant's category", "DBT-linked account", IFSC.</li>
+        <li>So women pay an agent or cyber café, lose a day's wages, hand over Aadhaar and bank details to a stranger, and cannot check what was written.</li>
+        <li>Errors lead to rejections weeks later, often with no explanation she can understand.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">Sources: Census 2011 widow count as reported in Lok Sabha answers (43.2 million); IGNWPS beneficiaries per PIB, Nov 2025 (67 lakh). IGNWPS covers BPL widows aged 40 to 79; state schemes have their own rules.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>2</span></div>
+</section>
+
+<section class="s">
+  <p class="k">Who it is for</p>
+  <h2>Kamla Devi, 55, a village in Gaya district, Bihar</h2>
+  <div class="cols">
+    <div>
+      <p class="quote">"मेरे पति नहीं रहे। पेंशन के लिए फ़ॉर्म भरना है, पर पढ़ना-लिखना नहीं आता।"<br><span style="font-size:20px;color:#78716c">"My husband is gone. I need to fill the pension form, but I can't read or write well."</span></p>
+      <ul>
+        <li>Speaks Hindi (or Telugu) comfortably, mixes in English words like "form", "bank", "Aadhaar".</li>
+        <li>Shares a low-cost Android phone with family. Patchy 3G/4G.</li>
+        <li>Has never filled a form alone. Trusts a voice more than a screen.</li>
+      </ul>
+    </div>
+    <div class="card" style="max-width:380px">
+      <h3>Also served by the same flow</h3>
+      <p>Elderly people (old-age pension), migrant workers (ration card in a new state), small farmers (PM-Kisan), families seeking Ayushman Bharat cover.</p>
+      <h3 style="margin-top:18px">And the helpers</h3>
+      <p>CSC operators, ASHA and SHG volunteers who today fill forms by hand for a whole village.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Sarkari Saathi</span><span>3</span></div>
+</section>
+
+<section class="s">
+  <p class="k">Why voice, not a better form</p>
+  <h2>Reading and typing are the barrier. Speaking is not.</h2>
+  <div class="cols">
+    <div class="card"><h3>Everyone can explain their situation</h3><p>"Mere pati nahi rahe, mujhe pension chahiye" is a complete application request. No menu, no scheme name needed.</p></div>
+    <div class="card"><h3>Works on the cheapest phone</h3><p>One big microphone button. No English, no app literacy, no typing in Devanagari or Telugu.</p></div>
+    <div class="card"><h3>Feels like a person</h3><p>One question at a time, every answer read back: the same way a patient helper at the panchayat office would do it. That builds trust.</p></div>
+  </div>
+  <p style="margin-top:30px">Without voice, this would be one more form, and it would fail the same people.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>4</span></div>
+</section>
+
+<section class="s">
+  <p class="k">The solution: one core flow, end to end</p>
+  <h2>From "I need a pension" to a filled form and tracking ID</h2>
+  <div class="flow">
+    <div><b>1</b>She speaks her need in her language. The app finds the scheme.</div>
+    <div><b>2</b>Three yes/no eligibility questions.</div>
+    <div><b>3</b>10 form fields, one spoken question each. Every answer read back and confirmed.</div>
+    <div><b>4</b>Photos of Aadhaar, death certificate, passbook.</div>
+    <div><b>5</b>Whole form read aloud. "Theek hai" to submit, or "naam galat hai" to fix.</div>
+    <div><b>6</b>Tracking ID, filled PDF, and status updates spoken in her language.</div>
+  </div>
+  <p style="margin-top:28px">The form fills in live on screen as she talks. Hindi, Telugu and English, including mixed speech. Officer view to approve or send back with a reason, which she then hears explained in plain words.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>5</span></div>
+</section>
+
+<section class="s">
+  <p class="k">Designed for things going wrong</p>
+  <h2>Accuracy and trust are built into the flow</h2>
+  <table>
+    <tr><th>Risk</th><th>What Sarkari Saathi does</th></tr>
+    <tr><td>Misheard name or number</td><td>Reads it back (numbers digit by digit, in groups) and waits for "haan". Any other reply is treated as a correction.</td></tr>
+    <tr><td>Invalid data</td><td>Validates Aadhaar, mobile, account and IFSC formats, and explains the right format in her language.</td></tr>
+    <tr><td>Noise, silence, strong accent</td><td>Asks again; after two tries shows a big keypad or text box for that field only.</td></tr>
+    <tr><td>Mixed languages</td><td>Understands Hindi, Telugu and English number words, months, IFSC letters and Hinglish fillers, in any script.</td></tr>
+    <tr><td>Lost connection</td><td>Saves progress after every answer; she can resume.</td></tr>
+    <tr><td>AI provider down or over budget</td><td>Falls back to free browser speech and offline understanding. The flow never stops.</td></tr>
+  </table>
+  <div class="foot"><span>Sarkari Saathi</span><span>6</span></div>
+</section>
+
+<section class="s">
+  <p class="k">How it works</p>
+  <h2>Specialised tools per layer, every one with a free fallback</h2>
+  <table>
+    <tr><th>Layer</th><th>Tool</th><th>Fallback</th></tr>
+    <tr><td>Speech to text</td><td>Sarvam AI Saaras (Indian languages, code-mixed speech, auto language detect)</td><td>Browser speech recognition (hi-IN, te-IN, en-IN)</td></tr>
+    <tr><td>Voice output</td><td>Sarvam AI Bulbul (natural Indian voices)</td><td>Browser speech synthesis</td></tr>
+    <tr><td>Understanding answers</td><td>OpenAI model, JSON output, checked by our validators</td><td>Offline rule engine with a frozen 48-case test set</td></tr>
+    <tr><td>App</td><td>React (mobile-first, installable), FastAPI, SQLite</td><td>Runs fully offline-capable in demo mode</td></tr>
+    <tr><td>Output</td><td>PDF via WeasyPrint with Noto fonts (correct Hindi and Telugu shaping), sensitive numbers masked</td><td>—</td></tr>
+  </table>
+  <p class="src">API keys stay on the server. Per-IP rate limit and a daily cap on paid calls.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>7</span></div>
+</section>
+
+<section class="s">
+  <p class="k">Addressable market</p>
+  <h2>Every welfare benefit starts with a form</h2>
+  <div class="cols">
+    <div><p class="big">3 crore</p><p>people already get NSAP pensions; each needed an application, renewals and life certificates.</p></div>
+    <div><p class="big">4.3 crore</p><p>widows in India (Census 2011): our first wedge.</p></div>
+    <div><p class="big">5 schemes</p><p>recognised today; each new scheme is configuration, not code.</p></div>
+  </div>
+  <h3 style="font-size:24px;margin:22px 0 8px;color:#0f766e">Who pays</h3>
+  <ul>
+    <li><b>State social welfare departments:</b> fewer rejections, less paper processing.</li>
+    <li><b>Common Service Centres:</b> earn per service; voice lets one operator serve more people.</li>
+    <li><b>NGOs and CSR programmes</b> running enrolment drives. Applicants never pay.</li>
+  </ul>
+  <p class="src">NSAP total of about 3.02 crore beneficiaries in 2024-25 per Open Government Data platform; widow count from Census 2011.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>8</span></div>
+</section>
+
+<section class="s">
+  <p class="k">What it depends on, and the risks</p>
+  <h2>Third-party dependencies, costs and availability</h2>
+  <table>
+    <tr><th>Dependency</th><th>Cost / availability risk</th><th>Mitigation</th></tr>
+    <tr><td>Sarvam AI speech APIs</td><td>Pay per use; rate limits; vendor outage. About 2 minutes of audio in and 1,500 characters out per application.</td><td>Automatic fallback to browser speech; daily cost cap; models configurable.</td></tr>
+    <tr><td>OpenAI language model</td><td>Pay per token; outages; data leaving India.</td><td>Optional: offline parser handles the core flow; can swap to an Indian-hosted or open model.</td></tr>
+    <tr><td>Browser speech (Chrome)</td><td>Free, but quality varies and audio goes to the browser vendor; Telugu voice not on every phone.</td><td>Used only as fallback; Sarvam for production.</td></tr>
+    <tr><td>State pension portals</td><td>Most have no public API; rules differ by state.</td><td>Prototype outputs a ready-to-file PDF; launch via CSC operators who file it; eligibility is config.</td></tr>
+    <tr><td>Aadhaar and bank data</td><td>Highly sensitive; DPDP Act 2023 obligations.</td><td>Stays on the phone until submit; masked on screen and PDF; production adds encryption at rest and deletion after filing.</td></tr>
+  </table>
+  <div class="foot"><span>Sarkari Saathi</span><span>9</span></div>
+</section>
+
+<section class="s">
+  <p class="k">Launch plan</p>
+  <h2>Pilot with helpers first, then scale through CSCs</h2>
+  <div class="cols">
+    <div class="card"><h3>0 to 3 months · Pilot</h3><p>One district, 10 villages, about 1,000 women, with ASHA / SHG volunteers who already help with forms. Widow pension only.</p><p style="margin-top:10px"><b>Targets:</b> 70% finish without help · 80% accepted first time · under 15 minutes · zero paid to agents.</p></div>
+    <div class="card"><h3>3 to 9 months · Scale</h3><p>Partner with CSC operators in two states (Hindi and Telugu). Add old-age pension and ration card. Status updates by SMS and voice call.</p></div>
+    <div class="card"><h3>9 to 18 months · Platform</h3><p>State department integrations, more languages, a missed-call / IVR channel for feature phones, and renewals and life certificates by voice.</p></div>
+  </div>
+  <p style="margin-top:28px"><b>How we will know it works:</b> completion rate, first-time acceptance rate, time to apply, and the number of women receiving a first pension payment within 60 days.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>10</span></div>
+</section>
+
+<section class="s dark">
+  <p class="k">The ask</p>
+  <h1 style="font-size:54px">No one should need an agent<br>to claim what they are owed.</h1>
+  <p class="sub">Sarkari Saathi turns a conversation into a correct application, in the language people already speak.</p>
+  <p style="margin-top:36px;font-size:22px">Code: public GitHub repo, runs with <b>docker compose up</b>, no keys needed · Demo video on YouTube · Try it in Hindi, Telugu or English</p>
+  <div class="foot"><span>Sajid Hussain Shaik · Vishnu Teja Regula</span><span>11</span></div>
+</section>
+</body></html>
