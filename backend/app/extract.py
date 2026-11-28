@@ -180,6 +180,8 @@ _NAME_FILLERS = [
     r"था", r"मेरा नाम", r"मेरे पति का नाम", r"पति का नाम", r"उनका नाम", r"नाम", r"है", r"जी",
     r"my name is", r"my husband'?s name (?:is|was)", r"his name (?:is|was)", r"name is", r"i am", r"it is", r"it was",
     r"నా పేరు", r"మా ఆయన పేరు", r"నా భర్త పేరు", r"ఆయన పేరు", r"పేరు",
+    # greetings and honorifics that are not part of the name
+    r"नमस्ते", r"नमस्कार", r"namaste", r"तो", r"అండీ", r"అండి", r"andi", r"గారు", r"garu", r"నమస్కారం",
 ]
 _TEXT_FILLERS = _NAME_FILLERS + [
     r"main", r"mai", r"mein", r"me", r"rehti hoon", r"rehti hu", r"rahti hoon", r"gaon", r"gaanv", r"jila", r"zila",
