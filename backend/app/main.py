@@ -139,6 +139,13 @@ async def understand(body: UnderstandIn, request: Request):
             raise HTTPException(400, "unknown field")
         rule = extract.extract_field(f["type"], text)
         result = {**rule, "value_en": None, "source": "rules"}
+        # Numbers, dates and codes: a valid deterministic parse wins. The LLM is only a fallback here,
+        # because a confident-but-wrong digit (62 heard as 72) is worse than asking again.
+        exact = f["type"] in ("age", "date", "phone", "aadhaar", "account", "ifsc")
+        if exact and rule["error"] is None:
+            out["field"] = result
+            log.info("field %s source=rules error=None", f["id"])
+            return out
         if providers.status()["openai"] and _allow_paid(request):
             llm = await providers.openai_extract(f["type"], f["label"]["en"], text)
             if llm and llm["value"]:
