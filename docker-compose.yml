@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    # Keys are optional. Without them the app runs in free demo mode (browser voice + offline understanding).
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - saathi-data:/data
+    restart: unless-stopped
+
+volumes:
+  saathi-data:

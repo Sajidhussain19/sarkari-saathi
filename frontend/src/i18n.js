@@ -1,0 +1,182 @@
+// Every sentence the app speaks or shows, in Hindi, Telugu and English.
+export const LANGS = [
+  { id: 'hi', native: 'हिंदी', hello: 'नमस्ते', speech: 'hi-IN' },
+  { id: 'te', native: 'తెలుగు', hello: 'నమస్కారం', speech: 'te-IN' },
+  { id: 'en', native: 'English', hello: 'Hello', speech: 'en-IN' },
+]
+
+const S = {
+  pickLang: { hi: 'अपनी भाषा चुनिए', te: 'మీ భాష ఎంచుకోండి', en: 'Choose your language' },
+  welcome: {
+    hi: 'नमस्ते, मैं सरकारी साथी हूँ। मैं बोलकर सरकारी फ़ॉर्म भरने में आपकी मदद करूँगी। बताइए, आपको किस चीज़ में मदद चाहिए?',
+    te: 'నమస్కారం, నేను సర్కారీ సాథీని. మాట్లాడి ప్రభుత్వ ఫారం నింపడంలో మీకు సహాయం చేస్తాను. చెప్పండి, మీకు ఏ సహాయం కావాలి?',
+    en: 'Hello, I am Sarkari Saathi. I will help you fill a government form just by speaking. Tell me, what do you need help with?',
+  },
+  welcomeHint: {
+    hi: 'जैसे: "मेरे पति नहीं रहे, मुझे पेंशन चाहिए"',
+    te: 'ఉదా: "నా భర్త చనిపోయారు, పింఛను కావాలి"',
+    en: 'For example: "My husband passed away, I need a pension"',
+  },
+  intentUnknown: {
+    hi: 'माफ़ कीजिए, मैं समझ नहीं पाई। आप पेंशन, राशन कार्ड, किसान योजना या इलाज के बारे में पूछ सकती हैं।',
+    te: 'క్షమించండి, నాకు అర్థం కాలేదు. పింఛను, రేషన్ కార్డు, రైతు పథకం లేదా వైద్యం గురించి అడగవచ్చు.',
+    en: 'Sorry, I did not understand. You can ask about a pension, ration card, farmer scheme or treatment.',
+  },
+  confirmScheme: {
+    hi: (s) => `आप ${s} के लिए आवेदन करना चाहती हैं, सही?`,
+    te: (s) => `మీరు ${s} కోసం దరఖాస్తు చేయాలనుకుంటున్నారు, సరేనా?`,
+    en: (s) => `You want to apply for ${s}, right?`,
+  },
+  comingSoon: {
+    hi: (s) => `${s} जल्द आ रहा है। अभी मैं विधवा पेंशन का फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
+    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు పింఛను ఫారం నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
+    en: (s) => `${s} is coming soon. Right now I can fill the widow pension form. Anything else I can help with?`,
+  },
+  eligIntro: {
+    hi: 'पहले तीन छोटे सवाल, हाँ या ना में जवाब दीजिए।',
+    te: 'ముందు మూడు చిన్న ప్రశ్నలు, అవును లేదా కాదు అని చెప్పండి.',
+    en: 'First, three quick questions. Just answer yes or no.',
+  },
+  eligPass: {
+    hi: 'बहुत अच्छा, आप इस पेंशन के लिए योग्य लगती हैं। अब फ़ॉर्म भरते हैं, एक-एक सवाल।',
+    te: 'చాలా బాగుంది, మీరు ఈ పింఛనుకు అర్హులుగా కనిపిస్తున్నారు. ఇప్పుడు ఒక్కో ప్రశ్నగా ఫారం నింపుదాం.',
+    en: 'Great, you look eligible for this pension. Now let us fill the form, one question at a time.',
+  },
+  eligFail: {
+    hi: 'शायद आप वृद्धावस्था पेंशन के लिए योग्य हों। वह जल्द आ रहा है। शुरू से करने के लिए "शुरू" बटन दबाइए।',
+    te: 'మీరు వృద్ధాప్య పింఛనుకు అర్హులు కావచ్చు. అది త్వరలో వస్తుంది. మళ్ళీ మొదలుపెట్టడానికి "మొదలు" నొక్కండి.',
+    en: 'You may qualify for the old-age pension instead. That is coming soon. Tap "Start over" to begin again.',
+  },
+  youSaid: {
+    hi: (v) => `आपने कहा: ${v}। क्या यह सही है?`,
+    te: (v) => `మీరు చెప్పింది: ${v}. ఇది సరైనదేనా?`,
+    en: (v) => `You said: ${v}. Is that correct?`,
+  },
+  askAgain: { hi: 'ठीक है, फिर से बताइए।', te: 'సరే, మళ్ళీ చెప్పండి.', en: 'Okay, please say it again.' },
+  notHeard: {
+    hi: 'मुझे ठीक से सुनाई नहीं दिया, क्या आप दोबारा बोल सकती हैं?',
+    te: 'నాకు సరిగ్గా వినిపించలేదు, మళ్ళీ చెప్పగలరా?',
+    en: 'I could not hear that clearly. Could you say it again?',
+  },
+  sayYesNo: { hi: 'कृपया हाँ या ना कहिए।', te: 'దయచేసి అవును లేదా కాదు అని చెప్పండి.', en: 'Please say yes or no.' },
+  fallbackOffer: {
+    hi: 'कोई बात नहीं, आप नीचे बटन दबाकर भी भर सकती हैं।',
+    te: 'పరవాలేదు, మీరు కింద బటన్లు నొక్కి కూడా నింపవచ్చు.',
+    en: 'No problem, you can also tap it in using the buttons below.',
+  },
+  docsIntro: {
+    hi: 'अब तीन कागज़ों की फ़ोटो लेनी है: आधार कार्ड, पति का मृत्यु प्रमाण पत्र, और बैंक पासबुक का पहला पन्ना। कैमरा बटन दबाइए। अगर अभी नहीं हैं, तो "आगे" कहिए।',
+    te: 'ఇప్పుడు మూడు పత్రాల ఫోటో తీయాలి: ఆధార్ కార్డు, భర్త మరణ ధృవీకరణ పత్రం, బ్యాంక్ పాస్‌బుక్ మొదటి పేజీ. కెమెరా బటన్ నొక్కండి. ఇప్పుడు లేకపోతే "ముందుకు" అనండి.',
+    en: 'Now take photos of three papers: Aadhaar card, husband\'s death certificate, and the first page of your bank passbook. Tap the camera button. If you do not have them now, say "next".',
+  },
+  docTaken: { hi: 'फ़ोटो मिल गई।', te: 'ఫోటో వచ్చింది.', en: 'Got the photo.' },
+  reviewIntro: {
+    hi: 'अब मैं पूरा फ़ॉर्म पढ़कर सुनाती हूँ।',
+    te: 'ఇప్పుడు ఫారం మొత్తం చదివి వినిపిస్తాను.',
+    en: 'Now I will read the whole form back to you.',
+  },
+  reviewAsk: {
+    hi: 'अगर सब ठीक है तो "ठीक है" कहिए। कुछ बदलना हो तो उसका नाम बोलिए, जैसे "नाम गलत है"।',
+    te: 'అంతా సరిగ్గా ఉంటే "సరే" అనండి. ఏదైనా మార్చాలంటే దాని పేరు చెప్పండి, ఉదా: "పేరు తప్పు".',
+    en: 'If everything is right, say "okay". To change something, say which one, like "name is wrong".',
+  },
+  submitting: { hi: 'आवेदन जमा हो रहा है…', te: 'దరఖాస్తు సమర్పిస్తున్నాం…', en: 'Submitting your application…' },
+  done: {
+    hi: (id) => `बधाई हो! आपका आवेदन तैयार है। आपका ट्रैकिंग नंबर है ${id}। इसे लिख लीजिए या स्क्रीनशॉट ले लीजिए।`,
+    te: (id) => `అభినందనలు! మీ దరఖాస్తు సిద్ధంగా ఉంది. మీ ట్రాకింగ్ నంబర్ ${id}. దీన్ని రాసుకోండి లేదా స్క్రీన్‌షాట్ తీసుకోండి.`,
+    en: (id) => `Congratulations! Your application is ready. Your tracking number is ${id}. Please note it down or take a screenshot.`,
+  },
+  status: {
+    submitted: { hi: 'आपका आवेदन जमा हो गया है और जाँच के लिए भेजा जाएगा।', te: 'మీ దరఖాస్తు సమర్పించబడింది, పరిశీలనకు పంపబడుతుంది.', en: 'Your application is submitted and will be sent for checking.' },
+    verification: { hi: 'आपके आवेदन की जाँच चल रही है।', te: 'మీ దరఖాస్తు పరిశీలనలో ఉంది.', en: 'Your application is being checked.' },
+    approved: { hi: 'खुशखबरी! आपकी पेंशन मंज़ूर हो गई है। पैसा सीधे आपके बैंक खाते में आएगा।', te: 'శుభవార్త! మీ పింఛను మంజూరైంది. డబ్బు నేరుగా మీ బ్యాంక్ ఖాతాలోకి వస్తుంది.', en: 'Good news! Your pension is approved. Money will come straight to your bank account.' },
+    rejected: { hi: 'आपका आवेदन वापस आया है।', te: 'మీ దరఖాస్తు తిరిగి వచ్చింది.', en: 'Your application was sent back.' },
+  },
+  reasonPrefix: { hi: 'कारण: ', te: 'కారణం: ', en: 'Reason: ' },
+  // UI labels
+  ui: {
+    tapToSpeak: { hi: 'बोलने के लिए दबाएँ', te: 'మాట్లాడటానికి నొక్కండి', en: 'Tap to speak' },
+    listening: { hi: 'सुन रही हूँ…', te: 'వింటున్నాను…', en: 'Listening…' },
+    thinking: { hi: 'समझ रही हूँ…', te: 'అర్థం చేసుకుంటున్నాను…', en: 'Understanding…' },
+    speaking: { hi: 'बोल रही हूँ…', te: 'మాట్లాడుతున్నాను…', en: 'Speaking…' },
+    yes: { hi: 'हाँ', te: 'అవును', en: 'Yes' },
+    no: { hi: 'ना', te: 'కాదు', en: 'No' },
+    next: { hi: 'आगे', te: 'ముందుకు', en: 'Next' },
+    back: { hi: 'पीछे', te: 'వెనక్కి', en: 'Back' },
+    repeat: { hi: 'दोबारा सुनें', te: 'మళ్ళీ వినండి', en: 'Hear again' },
+    startOver: { hi: 'शुरू से', te: 'మొదలు నుండి', en: 'Start over' },
+    yourForm: { hi: 'आपका फ़ॉर्म', te: 'మీ ఫారం', en: 'Your form' },
+    submit: { hi: 'जमा करें', te: 'సమర్పించండి', en: 'Submit' },
+    takePhoto: { hi: 'फ़ोटो लें', te: 'ఫోటో తీయండి', en: 'Take photo' },
+    retake: { hi: 'दोबारा लें', te: 'మళ్ళీ తీయండి', en: 'Retake' },
+    downloadPdf: { hi: 'फ़ॉर्म PDF देखें', te: 'ఫారం PDF చూడండి', en: 'View form PDF' },
+    checkStatus: { hi: 'स्थिति जानें', te: 'స్థితి తెలుసుకోండి', en: 'Check status' },
+    trackPrompt: { hi: 'पुराने आवेदन की स्थिति जानें', te: 'పాత దరఖాస్తు స్థితి', en: 'Check an earlier application' },
+    typeInstead: { hi: 'लिखकर भरें', te: 'టైప్ చేసి నింపండి', en: 'Type instead' },
+    ok: { hi: 'ठीक है', te: 'సరే', en: 'OK' },
+    resume: { hi: 'पिछला फ़ॉर्म जारी रखें', te: 'పాత ఫారం కొనసాగించండి', en: 'Continue saved form' },
+    privacy: {
+      hi: 'आपकी जानकारी जमा करने तक सिर्फ़ इसी फ़ोन पर रहती है।',
+      te: 'సమర్పించే వరకు మీ వివరాలు ఈ ఫోన్‌లోనే ఉంటాయి.',
+      en: 'Your details stay on this phone until you submit.',
+    },
+    disclaimer: {
+      hi: 'स्वतंत्र प्रोटोटाइप, सरकारी सेवा नहीं',
+      te: 'స్వతంత్ర ప్రోటోటైప్, ప్రభుత్వ సేవ కాదు',
+      en: 'Independent prototype, not a government service',
+    },
+    noMic: {
+      hi: 'इस ब्राउज़र में आवाज़ पहचान उपलब्ध नहीं है। Chrome इस्तेमाल करें, या लिखकर भरें।',
+      te: 'ఈ బ్రౌజర్‌లో వాయిస్ గుర్తింపు లేదు. Chrome వాడండి లేదా టైప్ చేయండి.',
+      en: 'Voice input is not available in this browser. Use Chrome, or type instead.',
+    },
+    steps: { hi: ['ज़रूरत', 'योग्यता', 'फ़ॉर्म', 'कागज़', 'जाँच', 'तैयार'], te: ['అవసరం', 'అర్హత', 'ఫారం', 'పత్రాలు', 'సరిచూడు', 'పూర్తి'], en: ['Need', 'Eligible', 'Form', 'Papers', 'Review', 'Done'] },
+  },
+  errors: {
+    empty: { hi: 'मुझे जवाब नहीं मिला।', te: 'నాకు సమాధానం అందలేదు.', en: 'I did not catch an answer.' },
+    bad_name: { hi: 'नाम में अंक नहीं होने चाहिए।', te: 'పేరులో అంకెలు ఉండకూడదు.', en: 'A name should not have numbers.' },
+    bad_age: { hi: 'उम्र अठारह से एक सौ बीस के बीच बताइए, जैसे "पचपन"।', te: 'వయస్సు 18 నుండి 120 మధ్య చెప్పండి.', en: 'Please say an age between 18 and 120, like "fifty five".' },
+    bad_phone: { hi: 'मोबाइल नंबर दस अंकों का होता है और छह, सात, आठ या नौ से शुरू होता है।', te: 'మొబైల్ నంబర్ పది అంకెలు, 6, 7, 8 లేదా 9తో మొదలవుతుంది.', en: 'A mobile number has ten digits and starts with 6, 7, 8 or 9.' },
+    bad_aadhaar: { hi: 'आधार नंबर बारह अंकों का होता है। चार-चार अंक रुककर बोलिए।', te: 'ఆధార్ నంబర్ పన్నెండు అంకెలు. నాలుగు నాలుగుగా చెప్పండి.', en: 'An Aadhaar number has twelve digits. Say four at a time.' },
+    bad_account: { hi: 'खाता नंबर नौ से अठारह अंकों का होता है। पासबुक देखकर बोलिए।', te: 'ఖాతా నంబర్ 9 నుండి 18 అంకెలు. పాస్‌బుక్ చూసి చెప్పండి.', en: 'An account number has 9 to 18 digits. Read it from your passbook.' },
+    bad_ifsc: { hi: 'IFSC कोड में ग्यारह अक्षर होते हैं, जैसे एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार।', te: 'IFSC కోడ్‌లో 11 అక్షరాలు ఉంటాయి, ఉదా: SBIN0001234.', en: 'An IFSC code has 11 characters, like S B I N zero zero zero one two three four.' },
+    bad_date: { hi: 'तारीख, महीना और साल बताइए, जैसे "पंद्रह मार्च दो हज़ार चौबीस"।', te: 'తేదీ, నెల, సంవత్సరం చెప్పండి, ఉదా: "15 మార్చి 2024".', en: 'Please say the day, month and year, like "15 March 2024".' },
+  },
+}
+
+export const t = (key, lang, ...args) => {
+  const v = key.split('.').reduce((o, k) => (o ? o[k] : undefined), S)
+  const x = v?.[lang] ?? v?.en
+  return typeof x === 'function' ? x(...args) : x
+}
+
+const MONTHS = {
+  hi: ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'],
+  te: ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+}
+
+// How a value is read aloud: digits one by one in small groups, dates in words.
+export function spoken(type, value, lang) {
+  if (!value) return ''
+  const groups = (s, n) => s.match(new RegExp(`.{1,${n}}`, 'g')).map((g) => g.split('').join(' ')).join(', ')
+  if (type === 'aadhaar') return groups(value, 4)
+  if (type === 'phone') return groups(value, 5)
+  if (type === 'account') return groups(value, 3)
+  if (type === 'ifsc') return value.split('').join(' ')
+  if (type === 'date') {
+    const [y, m, d] = value.split('-').map(Number)
+    return `${d} ${MONTHS[lang][m - 1]} ${y}`
+  }
+  return value
+}
+
+// How a value is shown on screen (sensitive numbers masked).
+export function shown(type, value, lang) {
+  if (!value) return ''
+  if (type === 'aadhaar') return `XXXX XXXX ${value.slice(-4)}`
+  if (type === 'account') return `${'•'.repeat(Math.max(0, value.length - 4))}${value.slice(-4)}`
+  if (type === 'phone') return `${value.slice(0, 5)} ${value.slice(5)}`
+  if (type === 'date') return spoken(type, value, lang)
+  return value
+}

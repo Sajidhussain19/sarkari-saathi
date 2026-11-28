@@ -1,0 +1,3 @@
+{ "name": "Sarkari Saathi", "short_name": "Saathi", "start_url": "/", "display": "standalone",
+  "background_color": "#fffbf5", "theme_color": "#0f766e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

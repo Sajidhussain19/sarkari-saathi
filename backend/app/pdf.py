@@ -1,0 +1,84 @@
+"""Generates a filled application form as a PDF (WeasyPrint shapes Hindi and Telugu correctly)."""
+from __future__ import annotations
+
+import html
+from datetime import datetime
+
+from .schemes import DOCUMENTS, FIELDS, SCHEMES
+
+CSS = """
+@page { size: A4; margin: 18mm 16mm; @bottom-center { content: "Prepared with Sarkari Saathi · Page " counter(page); font-size: 8pt; color: #6b7280; } }
+body { font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", sans-serif; font-size: 10.5pt; color: #111827; }
+.head { border-bottom: 2px solid #0f766e; padding-bottom: 8px; margin-bottom: 14px; }
+.head h1 { font-size: 16pt; margin: 0; color: #0f766e; }
+.head p { margin: 2px 0 0; color: #4b5563; font-size: 9pt; }
+.meta { display: flex; justify-content: space-between; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 6px; padding: 8px 10px; margin-bottom: 14px; }
+.meta b { font-size: 12pt; letter-spacing: .5px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; border: 1px solid #d1d5db; padding: 7px 8px; vertical-align: top; }
+th { width: 38%; background: #f9fafb; font-weight: 600; }
+.en { color: #6b7280; font-size: 9pt; }
+h2 { font-size: 11pt; margin: 16px 0 6px; color: #0f766e; }
+.decl { font-size: 9pt; color: #374151; border: 1px dashed #9ca3af; padding: 8px; border-radius: 6px; }
+.sign { margin-top: 28px; display: flex; justify-content: space-between; font-size: 9pt; }
+.sign div { width: 45%; border-top: 1px solid #111827; padding-top: 4px; }
+.note { margin-top: 12px; font-size: 8.5pt; color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; padding: 6px 8px; border-radius: 6px; }
+"""
+
+
+def _fmt(field_type: str, v: str) -> str:
+    if not v:
+        return "—"
+    if field_type == "aadhaar":
+        return f"XXXX XXXX {v[-4:]}"  # masked on the printout
+    if field_type == "account":
+        return "X" * (len(v) - 4) + v[-4:]
+    if field_type == "date":
+        try:
+            return datetime.strptime(v, "%Y-%m-%d").strftime("%d %b %Y")
+        except ValueError:
+            return v
+    return v
+
+
+def render_html(app: dict) -> str:
+    lang = app.get("lang", "hi")
+    data = app["data"]
+    scheme = SCHEMES.get(app["scheme"], {}).get("name", {})
+    rows = []
+    for f in FIELDS:
+        v = data.get(f["id"], {}) or {}
+        val, val_en = v.get("value", ""), v.get("value_en") or ""
+        shown = html.escape(_fmt(f["type"], val))
+        extra = f'<div class="en">{html.escape(val_en)}</div>' if val_en and val_en != val else ""
+        label = html.escape(f["label"]["en"])
+        if lang != "en":
+            label += f'<div class="en">{html.escape(f["label"][lang])}</div>'
+        rows.append(f"<tr><th>{label}</th><td>{shown}{extra}</td></tr>")
+    docs = []
+    for d in DOCUMENTS:
+        ok = d["id"] in app.get("docs", [])
+        docs.append(f"<tr><th>{html.escape(d['label']['en'])}</th><td>{'Attached ✓' if ok else 'To be submitted at office'}</td></tr>")
+    created = datetime.fromtimestamp(app["created"]).strftime("%d %b %Y, %I:%M %p")
+    title = f"Application for {scheme.get('en', 'Scheme')}"
+    if lang != "en":
+        title += f" · {scheme.get(lang, '')}"
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>
+<div class="head"><h1>{html.escape(title)}</h1>
+<p>State Social Welfare Department · Prepared by voice with Sarkari Saathi</p></div>
+<div class="meta"><span>Tracking ID<br><b>{app['id']}</b></span><span>Submitted<br><b>{created}</b></span>
+<span>Language used<br><b>{ {'hi': 'Hindi', 'te': 'Telugu', 'en': 'English'}.get(lang, lang)}</b></span></div>
+<h2>1. Applicant details</h2><table>{''.join(rows)}</table>
+<h2>2. Documents</h2><table>{''.join(docs)}</table>
+<h2>3. Declaration</h2>
+<div class="decl">Every detail above was read back to the applicant aloud in her language and confirmed by her before submission.
+I declare that the information given is true to the best of my knowledge.</div>
+<div class="sign"><div>Applicant's signature / thumb impression</div><div>Verifying officer</div></div>
+<div class="note">Prototype output. Aadhaar and bank numbers are masked on this printout. Formats vary by state; this layout follows the common fields of state widow-pension forms.</div>
+</body></html>"""
+
+
+def render_pdf(app: dict) -> bytes:
+    from weasyprint import HTML  # imported lazily so tests run without system libs
+
+    return HTML(string=render_html(app)).write_pdf()

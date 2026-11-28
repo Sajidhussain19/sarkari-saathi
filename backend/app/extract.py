@@ -1,0 +1,338 @@
+"""Rule-based understanding of spoken answers.
+
+This is the no-key fallback (and the safety net behind the LLM path).
+It handles Hindi, Telugu and English, in Devanagari, Telugu or Latin
+script, including code-mixed speech like "mera naam Kamla Devi hai".
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from datetime import date
+
+from .schemes import SCHEMES, PENSION_WORDS
+
+# --------------------------------------------------------------------------
+# Number words
+# --------------------------------------------------------------------------
+_HI_DEVA = (
+    "शून्य एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस "
+    "बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस "
+    "पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस "
+    "सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ "
+    "इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर "
+    "पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी "
+    "अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे"
+).split()
+
+NUM_WORDS: dict[str, int] = {w: i for i, w in enumerate(_HI_DEVA)}
+NUM_WORDS.update({
+    # Devanagari spelling variants
+    "पाँच": 5, "छः": 6, "छे": 6, "छै": 6, "पन्द्रह": 15, "सौ": 100, "ज़ीरो": 0, "जीरो": 0,
+    # Roman Hindi
+    "shunya": 0, "ek": 1, "do": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5,
+    "chhe": 6, "che": 6, "chah": 6, "chhah": 6, "saat": 7, "sat": 7, "aath": 8, "ath": 8, "nau": 9, "nao": 9,
+    "das": 10, "gyarah": 11, "gyara": 11, "barah": 12, "bara": 12, "terah": 13, "tera": 13, "chaudah": 14,
+    "chauda": 14, "pandrah": 15, "pandra": 15, "solah": 16, "sola": 16, "satrah": 17, "satra": 17,
+    "atharah": 18, "athara": 18, "unnis": 19, "unees": 19, "bees": 20, "bis": 20, "ikkis": 21, "bais": 22,
+    "teis": 23, "chaubis": 24, "chaubees": 24, "pachchis": 25, "pachees": 25, "chhabbis": 26, "sattais": 27,
+    "atthais": 28, "untis": 29, "tees": 30, "tis": 30, "paintis": 35, "chalis": 40, "chaalis": 40,
+    "paintalis": 45, "pachas": 50, "pachaas": 50, "pachpan": 55, "saath": 60, "sath": 60, "painsath": 65,
+    "sattar": 70, "pachattar": 75, "pachhattar": 75, "assi": 80, "pachasi": 85, "nabbe": 90,
+    # English
+    "zero": 0, "oh": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+    "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+    "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    # Telugu
+    "సున్నా": 0, "ఒకటి": 1, "ఒక": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "అయిదు": 5, "ఆరు": 6,
+    "ఏడు": 7, "ఎనిమిది": 8, "తొమ్మిది": 9, "పది": 10, "ఇరవై": 20, "ముప్పై": 30, "నలభై": 40, "యాభై": 50,
+    "అరవై": 60, "డెబ్బై": 70, "ఎనభై": 80, "తొంభై": 90,
+})
+MULTIPLIERS = {
+    "sau": 100, "so": 100, "hundred": 100, "सौ": 100, "వంద": 100, "వందల": 100,
+    "hazaar": 1000, "hazar": 1000, "hajar": 1000, "thousand": 1000, "हज़ार": 1000, "हजार": 1000,
+    "వేలు": 1000, "వేల": 1000, "వెయ్యి": 1000,
+}
+REPEATERS = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3, "డబుల్": 2, "ట్రిపుల్": 3}
+
+# Devanagari / Telugu digits -> ASCII
+_DIGIT_MAP = {ord(c): str(i) for i, c in enumerate("०१२३४५६७८९")}
+_DIGIT_MAP.update({ord(c): str(i) for i, c in enumerate("౦౧౨౩౪౫౬౭౮౯")})
+
+
+def normalize(text: str) -> str:
+    text = unicodedata.normalize("NFC", text or "")
+    text = text.translate(_DIGIT_MAP)
+    text = text.replace("़", "़")  # keep nukta
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _tokens(text: str) -> list[str]:
+    return [t for t in re.split(r"[\s,.;:!?।\-/]+", normalize(text).lower()) if t]
+
+
+def digits_from_speech(text: str) -> str:
+    """Concatenate spoken digits: 'nine eight double seven 12' -> '987712'."""
+    out: list[str] = []
+    repeat = 1
+    for tok in _tokens(text):
+        if tok in REPEATERS:
+            repeat = REPEATERS[tok]
+            continue
+        if tok.isdigit():
+            out.append(tok[0] * (repeat - 1) + tok)
+        elif tok in NUM_WORDS:
+            out.append(str(NUM_WORDS[tok]) * repeat)
+        else:
+            # mixed token like "98765abc" -> keep digits
+            d = re.sub(r"\D", "", tok)
+            if d:
+                out.append(d)
+        repeat = 1
+    return "".join(out)
+
+
+def compose_number(tokens: list[str]) -> int | None:
+    """'do hazaar chaubis' -> 2024, 'pachpan' -> 55, '1985' -> 1985."""
+    total, current, seen = 0, 0, False
+    for tok in tokens:
+        if tok.isdigit():
+            current += int(tok)
+            seen = True
+        elif tok in NUM_WORDS:
+            current += NUM_WORDS[tok]
+            seen = True
+        elif tok in MULTIPLIERS:
+            m = MULTIPLIERS[tok]
+            current = max(current, 1) * m
+            if m >= 1000:
+                total += current
+                current = 0
+            seen = True
+    return total + current if seen else None
+
+
+# --------------------------------------------------------------------------
+# Yes / no / commands / intent
+# --------------------------------------------------------------------------
+YES = {
+    "haan", "han", "ha", "haa", "ji", "jee", "yes", "yeah", "yep", "sahi", "theek", "thik", "bilkul", "correct",
+    "right", "ok", "okay", "हाँ", "हां", "हा", "जी", "सही", "ठीक", "बिल्कुल", "हाँजी", "అవును", "ఔను", "సరే",
+    "సరి", "అవునండి", "కరెక్ట్", "హా",
+}
+NO = {
+    "nahi", "nahin", "nai", "na", "no", "nope", "galat", "wrong", "नहीं", "नही", "ना", "गलत", "ग़लत",
+    "కాదు", "లేదు", "వద్దు", "తప్పు", "లేరు",
+}
+COMMANDS = {
+    "back": {"wapas", "vapas", "back", "peeche", "pichhe", "वापस", "पीछे", "వెనక్కి", "వెనుకకు"},
+    "repeat": {"dobara", "phir", "repeat", "again", "दोबारा", "फिर", "మళ్ళీ", "మళ్లీ"},
+    "help": {"samajh", "help", "madad", "समझ", "मदद", "అర్థం", "సహాయం"},
+}
+
+
+def parse_yes_no(text: str) -> bool | None:
+    toks = _tokens(text)
+    # "nahi" anywhere wins over "ji" ("ji nahi")
+    if any(t in NO for t in toks):
+        return False
+    if any(t in YES for t in toks):
+        return True
+    joined = " ".join(toks)
+    if "ठीक है" in joined or "theek hai" in joined:
+        return True
+    return None
+
+
+def detect_command(text: str) -> str | None:
+    toks = set(_tokens(text))
+    joined = normalize(text).lower()
+    for cmd, words in COMMANDS.items():
+        if toks & words:
+            if cmd == "help" and not any(k in joined for k in ("nahi aaya", "नहीं आया", "नही आया", "కాలేదు", "help", "मदद", "madad", "సహాయం")):
+                continue
+            return cmd
+    return None
+
+
+def detect_intent(text: str) -> dict:
+    t = normalize(text).lower()
+    scores = {}
+    for key, s in SCHEMES.items():
+        hits = sum(1 for kw in s["keywords"] if kw.lower() in t)
+        if hits:
+            scores[key] = hits
+    if scores:
+        best = max(scores, key=scores.get)
+        return {"scheme": best, "confidence": min(1.0, 0.6 + 0.2 * scores[best])}
+    if any(w.lower() in t for w in PENSION_WORDS):
+        # "pension chahiye" with no other clue: offer widow pension, lower confidence
+        return {"scheme": "widow_pension", "confidence": 0.5}
+    return {"scheme": None, "confidence": 0.0}
+
+
+# --------------------------------------------------------------------------
+# Field extraction
+# --------------------------------------------------------------------------
+_NAME_FILLERS = [
+    r"mera naam", r"meri naam", r"mere pati ka naam", r"pati ka naam", r"unka naam", r"naam", r"hai", r"tha",
+    r"था", r"मेरा नाम", r"मेरे पति का नाम", r"पति का नाम", r"उनका नाम", r"नाम", r"है", r"जी",
+    r"my name is", r"my husband'?s name (?:is|was)", r"his name (?:is|was)", r"name is", r"i am", r"it is", r"it was",
+    r"నా పేరు", r"మా ఆయన పేరు", r"నా భర్త పేరు", r"ఆయన పేరు", r"పేరు",
+]
+_TEXT_FILLERS = _NAME_FILLERS + [
+    r"main", r"mai", r"mein", r"me", r"rehti hoon", r"rehti hu", r"rahti hoon", r"gaon", r"gaanv", r"jila", r"zila",
+    r"district", r"village", r"town", r"i live in", r"live in", r"from",
+    r"मैं", r"में", r"रहती हूँ", r"रहती हूं", r"रहती हु", r"गाँव", r"गांव", r"ज़िला", r"जिला", r"शहर",
+    r"మేము", r"నేను", r"లో ఉంటాను", r"ఉంటాను", r"గ్రామం", r"జిల్లా", r"ఊరు",
+]
+_NAME_FILLERS_RE = [re.compile(rf"(?<!\w){p}(?!\w)", re.I) for p in sorted(_NAME_FILLERS, key=len, reverse=True)]
+_TEXT_FILLERS_RE = [re.compile(rf"(?<!\w){p}(?!\w)", re.I) for p in sorted(_TEXT_FILLERS, key=len, reverse=True)]
+
+
+def _strip(text: str, patterns) -> str:
+    t = normalize(text)
+    for p in patterns:
+        t = p.sub(" ", t)
+    t = re.sub(r"[\"'“”.,!?।]+", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if re.fullmatch(r"[A-Za-z .]+", t or ""):
+        t = " ".join(w.capitalize() for w in t.split())
+    return t
+
+
+MONTHS = {
+    1: ["january", "jan", "janvari", "janwari", "जनवरी", "జనవరి"],
+    2: ["february", "feb", "farvari", "farwari", "fervari", "फ़रवरी", "फरवरी", "ఫిబ్రవరి"],
+    3: ["march", "mar", "मार्च", "మార్చి", "మార్చ్"],
+    4: ["april", "apr", "aprail", "अप्रैल", "ఏప్రిల్"],
+    5: ["may", "mai", "मई", "మే"],
+    6: ["june", "jun", "joon", "जून", "జూన్"],
+    7: ["july", "jul", "julai", "जुलाई", "జూలై", "జులై"],
+    8: ["august", "aug", "agast", "अगस्त", "ఆగస్టు", "ఆగస్ట్"],
+    9: ["september", "sept", "sep", "sitambar", "सितंबर", "सितम्बर", "సెప్టెంబర్"],
+    10: ["october", "oct", "aktubar", "अक्टूबर", "అక్టోబర్"],
+    11: ["november", "nov", "navambar", "नवंबर", "नवम्बर", "నవంబర్"],
+    12: ["december", "dec", "disambar", "दिसंबर", "दिसम्बर", "డిసెంబర్"],
+}
+_MONTH_LOOKUP = {w: m for m, ws in MONTHS.items() for w in ws}
+
+
+def parse_date(text: str, today: date | None = None) -> str | None:
+    today = today or date.today()
+    t = normalize(text).lower()
+    m = re.search(r"(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{2,4})", t)
+    if m:
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        toks = _tokens(t)
+        idx = next((i for i, tok in enumerate(toks) if tok in _MONTH_LOOKUP), None)
+        if idx is None:
+            return None
+        mo = _MONTH_LOOKUP[toks[idx]]
+        d = compose_number([x for x in toks[:idx] if x not in ("tarikh", "तारीख", "తేదీ", "the", "on", "ko", "को")][-2:]) or 1
+        y = compose_number(toks[idx + 1:])
+        if y is None:
+            y = today.year
+    if y < 100:
+        y += 2000 if y <= today.year % 100 else 1900
+    try:
+        value = date(y, mo, d)
+    except ValueError:
+        return None
+    if value > today or value.year < 1950:
+        return None
+    return value.isoformat()
+
+
+_HI_LETTERS = {
+    "ए": "A", "बी": "B", "सी": "C", "डी": "D", "ई": "E", "एफ": "F", "एफ़": "F", "जी": "G", "एच": "H", "आई": "I",
+    "जे": "J", "के": "K", "एल": "L", "एम": "M", "एन": "N", "ओ": "O", "पी": "P", "क्यू": "Q", "आर": "R",
+    "एस": "S", "टी": "T", "यू": "U", "वी": "V", "डब्ल्यू": "W", "एक्स": "X", "वाई": "Y", "ज़ेड": "Z", "जेड": "Z",
+    "ఏ": "A", "బి": "B", "బీ": "B", "సి": "C", "సీ": "C", "డి": "D", "డీ": "D", "ఐ": "I", "ఎన్": "N",
+    "ఎస్": "S", "కె": "K", "కే": "K", "ఎల్": "L", "ఎం": "M", "పి": "P", "పీ": "P", "ఆర్": "R", "టి": "T",
+    "యు": "U", "వి": "V", "హెచ్": "H", "జి": "G", "జీ": "G", "ఎఫ్": "F", "ఈ": "E", "ఓ": "O",
+}
+_EN_LETTER_WORDS = {"bee": "B", "see": "C", "dee": "D", "eff": "F", "jay": "J", "kay": "K", "pee": "P",
+                    "cue": "Q", "are": "R", "tee": "T", "you": "U", "vee": "V", "ex": "X", "why": "Y", "zed": "Z"}
+
+
+def parse_ifsc(text: str) -> str:
+    out = []
+    for tok in _tokens(text):
+        up = tok.upper()
+        if tok in _HI_LETTERS:
+            out.append(_HI_LETTERS[tok])
+        elif tok in _EN_LETTER_WORDS:
+            out.append(_EN_LETTER_WORDS[tok])
+        elif tok in NUM_WORDS and NUM_WORDS[tok] < 10 and not re.fullmatch(r"[a-z]", tok):
+            out.append(str(NUM_WORDS[tok]))
+        elif re.fullmatch(r"[A-Z0-9]+", up):
+            out.append(up)
+    code = "".join(out)
+    if len(code) >= 5 and code[4] == "O":
+        code = code[:4] + "0" + code[5:]
+    return code
+
+
+# --------------------------------------------------------------------------
+# Validators (shared by rule path and LLM path)
+# --------------------------------------------------------------------------
+def validate(ftype: str, value) -> str | None:
+    """Return an error code, or None if the value is acceptable."""
+    if value in (None, ""):
+        return "empty"
+    v = str(value)
+    if ftype == "name":
+        if len(v) < 2 or re.search(r"\d", v):
+            return "bad_name"
+    elif ftype == "text":
+        if len(v) < 2:
+            return "empty"
+    elif ftype == "age":
+        if not v.isdigit() or not (18 <= int(v) <= 120):
+            return "bad_age"
+    elif ftype == "phone":
+        if not re.fullmatch(r"[6-9]\d{9}", v):
+            return "bad_phone"
+    elif ftype == "aadhaar":
+        if not re.fullmatch(r"[2-9]\d{11}", v):
+            return "bad_aadhaar"
+    elif ftype == "account":
+        if not re.fullmatch(r"\d{9,18}", v):
+            return "bad_account"
+    elif ftype == "ifsc":
+        if not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", v):
+            return "bad_ifsc"
+    elif ftype == "date":
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            return "bad_date"
+    return None
+
+
+def extract_field(ftype: str, text: str, today: date | None = None) -> dict:
+    """Rule-based extraction. Returns {value, error}."""
+    value = None
+    if ftype == "name":
+        value = _strip(text, _NAME_FILLERS_RE)
+    elif ftype == "text":
+        value = _strip(text, _TEXT_FILLERS_RE)
+    elif ftype == "age":
+        toks = [t for t in _tokens(text) if t not in ("saal", "sal", "years", "year", "old", "साल", "वर्ष", "సంవత్సరాలు", "ఏళ్ళు")]
+        n = compose_number(toks)
+        value = str(n) if n is not None else None
+    elif ftype == "phone":
+        d = digits_from_speech(text)
+        if len(d) == 12 and d.startswith("91"):
+            d = d[2:]
+        elif len(d) == 11 and d.startswith("0"):
+            d = d[1:]
+        value = d
+    elif ftype in ("aadhaar", "account"):
+        value = digits_from_speech(text)
+    elif ftype == "ifsc":
+        value = parse_ifsc(text)
+    elif ftype == "date":
+        value = parse_date(text, today)
+    return {"value": value, "error": validate(ftype, value)}
