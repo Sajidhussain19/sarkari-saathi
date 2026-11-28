@@ -4,6 +4,8 @@
 
 Millions of Indians are entitled to pensions but get stuck at the form: it is long, it is in formal language, and it has to be typed. Sarkari Saathi is a voice assistant that works like a patient helper at the panchayat office. She says what she needs, it asks one simple question at a time, reads every answer back, and produces a correctly filled application with a tracking number.
 
+**Live demo:** https://sarkari-saathi-9hiw.onrender.com (free hosting: the first load after a quiet spell can take about a minute)
+
 Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon, Round 2**. Theme: *Public infrastructure and civic services*.
 
 ## Quick start (one command)
