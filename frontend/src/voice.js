@@ -58,29 +58,59 @@ export async function speak(text, lang, cloud) {
 }
 
 // ---------------------------------------------------------------- listening
+// Generous timing for elderly and first-time users who pause while speaking.
+export const TIMING = { waitForSpeech: 12000, silenceAfterSpeech: 2800, maxUtterance: 30000 }
+
 function browserListen(lang, onInterim) {
   let rec
+  let stopped = false
+  let finish = () => {}
   const promise = new Promise((resolve) => {
-    rec = new SR()
-    rec.lang = speechCode(lang)
-    rec.interimResults = true
-    rec.maxAlternatives = 1
-    rec.continuous = false
+    const started = Date.now()
+    let lastSpeech = 0
     let finalText = ''
-    rec.onresult = (e) => {
-      let interim = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i]
-        if (r.isFinal) finalText += r[0].transcript
-        else interim += r[0].transcript
-      }
-      onInterim?.(finalText + interim)
+    let interimText = ''
+    let done = false
+    finish = () => {
+      if (done) return
+      done = true
+      stopped = true
+      clearInterval(timer)
+      try { rec.stop() } catch { /* already stopped */ }
+      resolve({ text: (finalText + ' ' + interimText).trim(), lang })
     }
-    rec.onerror = () => {}
-    rec.onend = () => resolve({ text: finalText.trim(), lang })
-    try { rec.start() } catch { resolve({ text: '', lang }) }
+    const begin = () => {
+      rec = new SR()
+      rec.lang = speechCode(lang)
+      rec.interimResults = true
+      rec.maxAlternatives = 1
+      rec.continuous = true // keep listening through short pauses
+      rec.onresult = (e) => {
+        let interim = ''
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i]
+          if (r.isFinal) finalText += (finalText ? ' ' : '') + r[0].transcript.trim()
+          else interim += r[0].transcript
+        }
+        interimText = interim
+        lastSpeech = Date.now()
+        onInterim?.((finalText + ' ' + interimText).trim())
+      }
+      rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') finish() }
+      // Chrome sometimes ends the session on its own (e.g. a long silence). Restart until our own timers decide.
+      rec.onend = () => { if (!stopped) { try { begin() } catch { finish() } } }
+      rec.start()
+    }
+    const timer = setInterval(() => {
+      const now = Date.now()
+      if (lastSpeech && now - lastSpeech > TIMING.silenceAfterSpeech) finish()
+      else if (!lastSpeech && now - started > TIMING.waitForSpeech) finish()
+      else if (now - started > TIMING.maxUtterance) finish()
+    }, 200)
+    try { begin() } catch { finish() }
   })
-  return { promise, stop: () => { try { rec.stop() } catch { /* already stopped */ } } }
+  // Tapping the mic while listening submits what was heard so far.
+  return { promise, stop: () => finish() }
 }
 
 function cloudListen(lang, onInterim, onLevel) {
@@ -101,7 +131,7 @@ function cloudListen(lang, onInterim, onLevel) {
     const done = new Promise((res) => { rec.onstop = res })
     rec.start(250)
     stopFn = () => rec.state === 'recording' && rec.stop()
-    // Simple voice-activity detection: stop 1.4 s after speech ends, or at 15 s.
+    // Simple voice-activity detection using the same generous timing as the browser path.
     const tick = setInterval(() => {
       an.getByteTimeDomainData(buf)
       let sum = 0
@@ -109,8 +139,8 @@ function cloudListen(lang, onInterim, onLevel) {
       const level = Math.sqrt(sum / buf.length) / 40
       onLevel?.(Math.min(1, level))
       const now = Date.now()
-      if (level > 0.12) { lastVoice = now; heard = true }
-      if ((heard && now - lastVoice > 1400) || now - started > 15000 || (!heard && now - started > 7000)) stopFn()
+      if (level > 0.08) { lastVoice = now; heard = true }
+      if ((heard && now - lastVoice > TIMING.silenceAfterSpeech) || now - started > TIMING.maxUtterance || (!heard && now - started > TIMING.waitForSpeech)) stopFn()
     }, 80)
     await done
     clearInterval(tick)

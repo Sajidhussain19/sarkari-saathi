@@ -96,7 +96,7 @@ const S = {
   // UI labels
   ui: {
     tapToSpeak: { hi: 'बोलने के लिए दबाएँ', te: 'మాట్లాడటానికి నొక్కండి', en: 'Tap to speak' },
-    listening: { hi: 'सुन रही हूँ…', te: 'వింటున్నాను…', en: 'Listening…' },
+    listening: { hi: 'सुन रही हूँ… बोलकर बटन दबाएँ', te: 'వింటున్నాను… చెప్పాక బటన్ నొక్కండి', en: 'Listening… tap when you finish' },
     thinking: { hi: 'समझ रही हूँ…', te: 'అర్థం చేసుకుంటున్నాను…', en: 'Understanding…' },
     speaking: { hi: 'बोल रही हूँ…', te: 'మాట్లాడుతున్నాను…', en: 'Speaking…' },
     yes: { hi: 'हाँ', te: 'అవును', en: 'Yes' },

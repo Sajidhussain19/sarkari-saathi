@@ -44,8 +44,12 @@ function Saathi() {
   const [saved, setSaved] = useState(null)
   const sRef = useRef(s)
   sRef.current = s
+  const cfgRef = useRef(cfg)
+  cfgRef.current = cfg
   const listenRef = useRef(null)
   const runId = useRef(0)
+  // Always call the latest handler: voice results arrive asynchronously and must not use a stale closure.
+  const handleRef = useRef(null)
 
   useEffect(() => {
     api('/api/config').then(setCfg).catch(() => setCfg({ error: true }))
@@ -87,9 +91,8 @@ function Saathi() {
       listenRef.current = null
       setVoice('idle')
       if (res.unsupported) { set({ fallback: true }); return }
-      handleAnswer(res.text || '')
+      handleRef.current(res.text || '')
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloud])
 
   const stopListening = () => { runId.current++; listenRef.current?.stop(); listenRef.current = null; setVoice('idle') }
@@ -136,6 +139,8 @@ function Saathi() {
   const handleAnswer = async (text, typed = false) => {
     const st = sRef.current
     const L = st.lang
+    const cfg = cfgRef.current
+    const field = st.phase === 'field' ? cfg.fields[st.fieldIdx] : null
     if (!text.trim()) {
       const failures = st.failures + 1
       const typeable = st.phase === 'intent' || (st.phase === 'field' && st.sub === 'ask')
@@ -217,6 +222,8 @@ function Saathi() {
         return null
     }
   }
+
+  handleRef.current = handleAnswer
 
   const goBack = (st) => {
     if (st.phase === 'field' && st.sub === 'confirm') return go({ sub: 'ask', pending: null })
