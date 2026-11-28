@@ -151,7 +151,13 @@ async def understand(body: UnderstandIn, request: Request):
         # Numbers, dates and codes: a valid deterministic parse wins. The LLM is only a fallback here,
         # because a confident-but-wrong digit (62 heard as 72) is worse than asking again.
         exact = f["type"] in ("age", "date", "phone", "aadhaar", "account", "ifsc")
-        if exact and rule["error"] is None:
+        # Short, clean names and places ("कमला देवी", "mera naam Kamla Devi hai") are handled by the rules too,
+        # which saves a model round trip on most answers. Longer or chattier replies still go to the LLM.
+        short_clean = (f["type"] in ("name", "text") and rule["error"] is None
+                       and len(str(rule["value"]).split()) <= 3 and len(text.split()) <= 7)
+        if (exact or short_clean) and rule["error"] is None:
+            if short_clean and re.fullmatch(r"[A-Za-z .]+", str(rule["value"])):
+                result["value_en"] = rule["value"]
             out["field"] = result
             log.info("field %s source=rules error=None", f["id"])
             return out
