@@ -373,6 +373,13 @@ function Saathi() {
             ))}
           </div>
           {!browserCanListen && !(cloud && canRecord) && <p className="warn">{t('ui.noMic', 'en')}</p>}
+          <div className="try">
+            <b>Try saying · बोलकर देखें · చెప్పి చూడండి</b>
+            <span>English: “My husband passed away, I need a pension”</span>
+            <span>हिंदी: “मेरे पति नहीं रहे, मुझे पेंशन चाहिए”</span>
+            <span>తెలుగు: “నాకు వృద్ధాప్య పింఛను కావాలి”</span>
+            <em>Use fake details. Allow the microphone when Chrome asks.</em>
+          </div>
           <TrackBox onCheck={(id, l) => { set({ lang: l, phase: 'track' }); sRef.current = { ...sRef.current, lang: l }; checkStatus(id) }} />
           <p className="engine">{cloud ? '🎙️ Sarvam AI voice' : '🎙️ Browser voice (demo mode)'} · {cfg.providers.openai ? 'AI understanding on' : 'offline understanding'}</p>
         </main>

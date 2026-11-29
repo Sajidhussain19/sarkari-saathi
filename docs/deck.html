@@ -142,6 +142,21 @@ table.tight th, table.tight td { padding: 6px 12px; font-size: 16px; }
 </section>
 
 <section class="s">
+  <p class="k">Evidence</p>
+  <h2>Tested end to end, with the numbers that matter</h2>
+  <table class="tight">
+    <tr><th>What we tested</th><th>Result</th></tr>
+    <tr><td>Understanding layer: number words in Hindi, Telugu and English, dates, IFSC letters, names, yes/no, intent</td><td>54 frozen test cases, all passing</td></tr>
+    <tr><td>Full voice runs with a simulated speaker</td><td>3 of 3 complete: Hindi widow pension, Telugu old-age pension, English scheme switch</td></tr>
+    <tr><td>Mistakes caught before submission in those runs</td><td>short mobile number, misheard Aadhaar digit, age below the scheme limit</td></tr>
+    <tr><td>One spoken answer on the live app: hear, understand, speak back</td><td>median 3.4 s over 7 runs (US server to the app in Singapore, network included)</td></tr>
+    <tr><td>Speed fix found in testing</td><td>short names and places skip the model call: one turn went from 5.5 s to 3.4 s</td></tr>
+    <tr><td>Accuracy fix found in testing</td><td>the model turned Telugu "62" into "72"; validated parsing now wins for every number and date</td></tr>
+  </table>
+  <p style="margin-top:20px">Live demo, public code and a one-command Docker start are included so judges can check every claim themselves.</p>
+  <div class="foot"><span>Sarkari Saathi</span><span>8</span></div>
+</section>
+<section class="s">
   <p class="k">Addressable market</p>
   <h2>Every welfare benefit starts with a form</h2>
   <div class="cols">
@@ -156,7 +171,7 @@ table.tight th, table.tight td { padding: 6px 12px; font-size: 16px; }
     <li><b>NGOs and CSR programmes</b> running enrolment drives. Applicants never pay.</li>
   </ul>
   <p class="src">NSAP total of about 3.02 crore beneficiaries in 2024-25 per Open Government Data platform; widow count from Census 2011.</p>
-  <div class="foot"><span>Sarkari Saathi</span><span>8</span></div>
+  <div class="foot"><span>Sarkari Saathi</span><span>9</span></div>
 </section>
 
 <section class="s">
@@ -170,7 +185,7 @@ table.tight th, table.tight td { padding: 6px 12px; font-size: 16px; }
     <tr><td>State pension portals</td><td>Most have no public API; rules differ by state.</td><td>Prototype outputs a ready-to-file PDF; launch via CSC operators who file it; eligibility is config.</td></tr>
     <tr><td>Aadhaar and bank data</td><td>Highly sensitive; DPDP Act 2023 obligations.</td><td>Stays on the phone until submit; masked on screen and PDF; production adds encryption at rest and deletion after filing.</td></tr>
   </table>
-  <div class="foot"><span>Sarkari Saathi</span><span>9</span></div>
+  <div class="foot"><span>Sarkari Saathi</span><span>10</span></div>
 </section>
 
 <section class="s">
@@ -182,7 +197,7 @@ table.tight th, table.tight td { padding: 6px 12px; font-size: 16px; }
     <div class="card"><h3>9 to 18 months · Platform</h3><p>State department integrations, more languages, a missed-call / IVR channel for feature phones, and renewals and life certificates by voice.</p></div>
   </div>
   <p style="margin-top:24px"><b>How we will know it works:</b> the officer view already measures, live and anonymously, the started → submitted funnel, the share finished by voice alone, median time to apply, answers right first time and mistakes caught. The pilot adds first-time acceptance and first payment within 60 days.</p>
-  <div class="foot"><span>Sarkari Saathi</span><span>10</span></div>
+  <div class="foot"><span>Sarkari Saathi</span><span>11</span></div>
 </section>
 
 <section class="s dark">
@@ -190,6 +205,6 @@ table.tight th, table.tight td { padding: 6px 12px; font-size: 16px; }
   <h1 style="font-size:54px">No one should need an agent<br>to claim what they are owed.</h1>
   <p class="sub">Sarkari Saathi turns a conversation into a correct application, in the language people already speak.</p>
   <p style="margin-top:36px;font-size:22px">Code: public GitHub repo, runs with <b>docker compose up</b>, no keys needed · Demo video on YouTube · Try it in Hindi, Telugu or English</p>
-  <div class="foot"><span>Sajid Hussain Shaik · Vishnu Teja Regula</span><span>11</span></div>
+  <div class="foot"><span>Sajid Hussain Shaik · Vishnu Teja Regula</span><span>12</span></div>
 </section>
 </body></html>

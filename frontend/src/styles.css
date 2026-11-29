@@ -202,3 +202,7 @@ li.filled .fval { animation: pop .45s ease; }
 .funnel i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--brand), #14b8a6); min-width: 2px; }
 .funnel em { font-style: normal; font-weight: 700; text-align: right; }
 .caught { font-size: 14px; color: var(--ink); margin: 10px 0 0; padding-left: 18px; }
+
+.try { display: grid; gap: 4px; text-align: left; background: #fff; border: 1px dashed #99f6e4; border-radius: 16px; padding: 14px 18px; max-width: 520px; width: 100%; font-size: 15px; }
+.try b { color: var(--brand-2); font-size: 14px; letter-spacing: .3px; }
+.try em { font-style: normal; color: var(--muted); font-size: 13px; }

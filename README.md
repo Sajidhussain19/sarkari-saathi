@@ -8,6 +8,25 @@ Millions of Indians are entitled to pensions but get stuck at the form: it is lo
 
 Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon, Round 2**. Theme: *Public infrastructure and civic services*.
 
+## For judges: try it in 2 minutes
+
+1. Open the live demo in **Chrome**: https://sarkari-saathi-9hiw.onrender.com and allow the microphone.
+2. Tap **English** and say: *"My husband passed away, I need a pension."* Answer "yes" to the questions. Use fake details.
+3. To see mistakes being caught: say only part of a mobile number, or Aadhaar **2345 6789 0123** (one digit off: the check digit catches it), then **2345 6789 0124**.
+4. Finish to get a tracking ID and PDF, then open **/admin** to send it back with a reason and see the impact metrics.
+
+Prefer Hindi or Telugu? Tap **हिंदी** and say *"मेरे पति नहीं रहे, मुझे पेंशन चाहिए"*, or **తెలుగు** and *"నాకు వృద్ధాప్య పింఛను కావాలి"* (old-age pension).
+
+## Evidence
+
+| What | Result |
+|---|---|
+| Understanding layer (numbers in 3 languages, dates, IFSC letters, names, yes/no, intent) | 54 frozen test cases, all passing (`backend/tests`) |
+| Full voice runs with a simulated speaker | 3 of 3 complete: Hindi widow pension, Telugu old-age pension, English scheme switch (`e2e/voice_flow_test.py`) |
+| Mistakes caught in those runs | short mobile number, misheard Aadhaar digit, age below the scheme limit |
+| One spoken answer on the live app (hear → understand → speak back) | median **3.4 s** over 7 runs, measured from a US server to the app in Singapore |
+| Accuracy fix found in testing | the model once turned Telugu "అరవై రెండు" (62) into 72; validated parsing now wins for all numbers |
+
 ## Quick start (one command)
 
 ```bash
