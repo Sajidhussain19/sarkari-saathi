@@ -1,9 +1,17 @@
-"""SQLite storage for applications (prototype: stands in for the state portal)."""
+"""SQLite storage for prepared applications and anonymous metrics.
+
+Sarkari Saathi never submits to a government portal itself. An application is
+"prepared" here; a MeeSeva / CSC operator opens it (by tracking ID or QR code),
+checks the original documents and submits it on the official portal, then
+records the portal's reference number. Full Aadhaar numbers are never stored:
+they are validated during the conversation and only the last four digits are kept.
+"""
 from __future__ import annotations
 
 import json
 import os
 import secrets
+import shutil
 import sqlite3
 import time
 from pathlib import Path
@@ -11,8 +19,14 @@ from pathlib import Path
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data" if Path("/data").exists() else "./data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB = DATA_DIR / "saathi.db"
+RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "30"))
 
-STATUSES = ("submitted", "verification", "approved", "rejected")
+# prepared  -> ready, waiting at the MeeSeva / CSC counter
+# submitted -> operator filed it on the official portal (portal_ref recorded)
+# verification / approved / rejected -> later updates from the department
+STATUSES = ("prepared", "submitted", "verification", "approved", "rejected")
+
+_COLUMNS = {"channel": "TEXT", "portal_ref": "TEXT", "operator_at": "REAL", "consent_at": "REAL"}
 
 
 def _conn():
@@ -23,6 +37,10 @@ def _conn():
             id TEXT PRIMARY KEY, created REAL, lang TEXT, scheme TEXT,
             data TEXT, docs TEXT, status TEXT, reason TEXT)"""
     )
+    have = {r[1] for r in c.execute("PRAGMA table_info(applications)")}
+    for col, typ in _COLUMNS.items():
+        if col not in have:
+            c.execute(f"ALTER TABLE applications ADD COLUMN {col} {typ}")
     c.execute(
         """CREATE TABLE IF NOT EXISTS events (
             ts REAL, session TEXT, type TEXT, lang TEXT, scheme TEXT, field TEXT, detail TEXT, ms INTEGER)"""
@@ -35,26 +53,41 @@ def new_id() -> str:
     return f"SS-{secrets.randbelow(9000) + 1000}-{secrets.randbelow(9000) + 1000}"
 
 
-def create(lang: str, scheme: str, data: dict, docs: list[str]) -> str:
+def mask_aadhaar(value: str | None) -> str | None:
+    d = "".join(ch for ch in str(value or "") if ch.isdigit())
+    return f"XXXXXXXX{d[-4:]}" if len(d) >= 4 else value
+
+
+def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "web", consent: bool = True) -> str:
     app_id = new_id()
+    data = {k: dict(v) for k, v in data.items()}
+    if "aadhaar" in data:
+        data["aadhaar"]["value"] = mask_aadhaar(data["aadhaar"].get("value"))
+        data["aadhaar"]["value_en"] = None
+    purge_old()
     with _conn() as c:
         c.execute(
-            "INSERT INTO applications VALUES (?,?,?,?,?,?,?,?)",
-            (app_id, time.time(), lang, scheme, json.dumps(data, ensure_ascii=False), json.dumps(docs), "submitted", None),
+            "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (app_id, time.time(), lang, scheme, json.dumps(data, ensure_ascii=False), json.dumps(docs),
+             "prepared", None, channel, time.time() if consent else None),
         )
     return app_id
 
 
 def get(app_id: str) -> dict | None:
     with _conn() as c:
-        row = c.execute("SELECT * FROM applications WHERE id=?", (app_id.upper(),)).fetchone()
+        row = c.execute("SELECT * FROM applications WHERE id=?", (app_id.strip().upper(),)).fetchone()
     if not row:
         return None
     d = dict(row)
     d["data"] = json.loads(d["data"])
     d["docs"] = json.loads(d["docs"])
-    # Demo progression: submitted -> verification after 60 s, unless an officer set a status.
-    if d["status"] == "submitted" and time.time() - d["created"] > 60:
+    # Older rows used "submitted" for what is now "prepared".
+    if d["status"] == "submitted" and not d.get("portal_ref"):
+        d["status"] = "prepared"
+    # Demo progression: once filed on the portal, it moves to verification after a minute.
+    if d["status"] == "submitted" and d.get("operator_at") and time.time() - d["operator_at"] > 60:
         d["status"] = "verification"
     return d
 
@@ -65,11 +98,15 @@ def list_all(limit: int = 100) -> list[dict]:
     return [get(i) for i in ids]
 
 
-def set_status(app_id: str, status: str, reason: str | None) -> bool:
+def set_status(app_id: str, status: str, reason: str | None, portal_ref: str | None = None) -> bool:
     if status not in STATUSES:
         return False
     with _conn() as c:
-        cur = c.execute("UPDATE applications SET status=?, reason=? WHERE id=?", (status, reason, app_id.upper()))
+        if status == "submitted":
+            cur = c.execute("UPDATE applications SET status=?, reason=?, portal_ref=?, operator_at=? WHERE id=?",
+                            (status, reason, portal_ref, time.time(), app_id.upper()))
+        else:
+            cur = c.execute("UPDATE applications SET status=?, reason=? WHERE id=?", (status, reason, app_id.upper()))
     return cur.rowcount == 1
 
 
@@ -81,8 +118,24 @@ def save_doc(app_id: str, doc_id: str, content: bytes) -> str:
     return str(path)
 
 
+def doc_path(app_id: str, doc_id: str) -> Path | None:
+    p = DATA_DIR / "docs" / app_id.upper() / f"{doc_id}.jpg"
+    return p if p.is_file() else None
+
+
+def purge_old(days: int | None = None) -> int:
+    """Delete applications (and their photos) older than the retention period."""
+    cutoff = time.time() - 86400 * (RETENTION_DAYS if days is None else days)
+    with _conn() as c:
+        old = [r["id"] for r in c.execute("SELECT id FROM applications WHERE created < ?", (cutoff,))]
+        c.execute("DELETE FROM applications WHERE created < ?", (cutoff,))
+    for i in old:
+        shutil.rmtree(DATA_DIR / "docs" / i, ignore_errors=True)
+    return len(old)
+
+
 # ------------------------------------------------------------------ impact metrics
-EVENT_TYPES = {"start", "scheme", "eligible", "ineligible", "field_ok", "field_error", "typed", "submitted"}
+EVENT_TYPES = {"start", "scheme", "eligible", "ineligible", "field_ok", "field_error", "typed", "submitted", "help"}
 
 
 def add_event(session, etype, lang, scheme, field, detail, ms):
@@ -108,9 +161,17 @@ def metrics() -> dict:
             "SELECT scheme, COUNT(DISTINCT session) FROM events WHERE type='submitted' GROUP BY scheme")}
         ok = c.execute("SELECT COUNT(*) FROM events WHERE type='field_ok'").fetchone()[0]
         err = c.execute("SELECT COUNT(*) FROM events WHERE type='field_error'").fetchone()[0]
+        helps = c.execute("SELECT COUNT(*) FROM events WHERE type='help'").fetchone()[0]
         caught = [{"field": r[0], "error": r[1], "count": r[2]} for r in c.execute(
             "SELECT field, detail, COUNT(*) n FROM events WHERE type='field_error' GROUP BY field, detail ORDER BY n DESC LIMIT 6")]
-        statuses = {r[0]: r[1] for r in c.execute("SELECT status, COUNT(*) FROM applications GROUP BY status")}
+        rows = list(c.execute("SELECT status, portal_ref, channel FROM applications"))
+    statuses: dict[str, int] = {}
+    channels: dict[str, int] = {}
+    for r in rows:
+        st = "prepared" if r["status"] == "submitted" and not r["portal_ref"] else r["status"]
+        statuses[st] = statuses.get(st, 0) + 1
+        ch = r["channel"] or "web"
+        channels[ch] = channels.get(ch, 0) + 1
     done = funnel["submitted"]
     return {
         "funnel": funnel,
@@ -118,8 +179,10 @@ def metrics() -> dict:
         "unaided_rate": round(unaided / done, 3) if done else None,
         "median_minutes": round(sorted(times)[len(times) // 2] / 60000, 1) if times else None,
         "first_try_rate": round(ok / (ok + err), 3) if ok + err else None,
+        "help_asked": helps,
         "errors_caught": caught,
         "by_language": by_lang,
         "by_scheme": by_scheme,
+        "by_channel": channels,
         "applications": statuses,
     }

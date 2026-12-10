@@ -29,7 +29,7 @@ def status() -> dict:
 
 
 # ----------------------------------------------------------------- Sarvam
-async def sarvam_stt(audio: bytes, filename: str, lang: str | None) -> dict | None:
+async def sarvam_stt(audio: bytes, filename: str, lang: str | None, mime: str = "audio/webm") -> dict | None:
     key = _key("SARVAM_API_KEY")
     if not key:
         return None
@@ -44,7 +44,7 @@ async def sarvam_stt(audio: bytes, filename: str, lang: str | None) -> dict | No
                 f"{SARVAM_URL}/speech-to-text",
                 headers={"api-subscription-key": key},
                 data=data,
-                files={"file": (filename, audio, "audio/webm")},
+                files={"file": (filename, audio, mime)},
             )
         if r.status_code != 200:
             log.warning("sarvam stt %s: %s", r.status_code, r.text[:200])
@@ -149,6 +149,35 @@ async def openai_intent(text: str, schemes: list[str]) -> dict | None:
     except Exception as e:
         log.warning("openai intent failed: %s", e)
         return None
+
+
+async def openai_transliterate(values: dict[str, str]) -> dict[str, str]:
+    """Names and places in Devanagari/Telugu -> how they are usually spelled in English, for the portal."""
+    key = _key("OPENAI_API_KEY")
+    if not key or not values:
+        return {}
+    body = {
+        "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": (
+                "Transliterate Indian personal names and place names into the usual English (Latin) spelling used on "
+                "Indian government records, e.g. कमला देवी -> Kamla Devi, లక్ష్మి -> Lakshmi, నల్గొండ -> Nalgonda. "
+                "Do not translate meanings. Reply JSON only with the same keys.")},
+            {"role": "user", "content": json.dumps(values, ensure_ascii=False)},
+        ],
+    }
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT) as c:
+            r = await c.post(f"{OPENAI_URL}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body)
+        if r.status_code != 200:
+            return {}
+        j = json.loads(r.json()["choices"][0]["message"]["content"])
+        return {k: str(v).strip() for k, v in j.items() if k in values and isinstance(v, str) and v.strip()}
+    except Exception as e:
+        log.warning("openai transliterate failed: %s", e)
+        return {}
 
 
 def b64_ok(s: str | None) -> bool:

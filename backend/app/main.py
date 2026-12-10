@@ -14,14 +14,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import extract, providers, store
+from . import call, extract, nlu, providers, store, telephony
 from .pdf import render_pdf
 from .schemes import FIELD_BY_ID, FLOWS, SCHEMES, public_config, scheme_fields
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("saathi")
 
-app = FastAPI(title="Sarkari Saathi", version="1.0.0")
+app = FastAPI(title="Sarkari Saathi", version="2.0.0")
 
 # ------------------------------------------------------------ guard rails
 _hits: dict[str, deque] = defaultdict(deque)
@@ -72,6 +72,25 @@ class ApplicationIn(BaseModel):
     scheme: str
     data: dict[str, FieldValue]
     docs: dict[str, str] = {}  # doc_id -> data URL (jpeg)
+    consent: bool = False
+
+
+class CallStartIn(BaseModel):
+    channel: str = "sim"
+
+
+class CallTurnIn(BaseModel):
+    session: str = Field(max_length=40)
+    text: str = Field("", max_length=1000)
+    digits: str = Field("", max_length=40)
+
+
+class OperatorSubmitIn(BaseModel):
+    portal_ref: str = Field(min_length=3, max_length=60)
+
+
+class OperatorReturnIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=200)
 
 
 class EventIn(BaseModel):
@@ -87,12 +106,13 @@ class EventIn(BaseModel):
 class StatusIn(BaseModel):
     status: str
     reason: str | None = None
+    portal_ref: str | None = None
 
 
 # ------------------------------------------------------------ routes
 @app.get("/api/health")
 def health():
-    return {"ok": True, "providers": providers.status()}
+    return {"ok": True, "providers": providers.status(), "phone": telephony.configured()}
 
 
 @app.get("/api/config")
@@ -130,60 +150,20 @@ async def tts(body: TTSIn, request: Request):
 
 @app.post("/api/understand")
 async def understand(body: UnderstandIn, request: Request):
-    text = extract.normalize(body.text)
-    out: dict = {"text": text, "command": extract.detect_command(text)}
-    if body.step == "yesno":
-        out["answer"] = extract.parse_yes_no(text)
-    elif body.step == "intent":
-        res = extract.detect_intent(text)
-        res["source"] = "rules"
-        if res["confidence"] < 0.7 and providers.status()["openai"] and _allow_paid(request):
-            llm = await providers.openai_intent(text, list(SCHEMES))
-            if llm and llm["scheme"] and llm["confidence"] >= res["confidence"]:
-                res = {**llm, "source": "llm"}
-        out.update(res)
-    elif body.step == "field":
-        f = FIELD_BY_ID.get(body.field_id or "")
-        if not f:
-            raise HTTPException(400, "unknown field")
-        rule = extract.extract_field(f["type"], text)
-        result = {**rule, "value_en": None, "source": "rules"}
-        # Numbers, dates and codes: a valid deterministic parse wins. The LLM is only a fallback here,
-        # because a confident-but-wrong digit (62 heard as 72) is worse than asking again.
-        exact = f["type"] in ("age", "date", "phone", "aadhaar", "account", "ifsc")
-        # Short, clean names and places ("कमला देवी", "mera naam Kamla Devi hai") are handled by the rules too,
-        # which saves a model round trip on most answers. Longer or chattier replies still go to the LLM.
-        short_clean = (f["type"] in ("name", "text") and rule["error"] is None
-                       and len(str(rule["value"]).split()) <= 3 and len(text.split()) <= 7)
-        if (exact or short_clean) and rule["error"] is None:
-            if short_clean and re.fullmatch(r"[A-Za-z .]+", str(rule["value"])):
-                result["value_en"] = rule["value"]
-            out["field"] = result
-            log.info("field %s source=rules error=None", f["id"])
-            return out
-        if providers.status()["openai"] and _allow_paid(request):
-            llm = await providers.openai_extract(f["type"], f["label"]["en"], text)
-            if llm and llm["value"]:
-                v = llm["value"]
-                if f["type"] in ("phone", "aadhaar", "account"):
-                    v = re.sub(r"\D", "", v)
-                if f["type"] == "ifsc":
-                    v = v.upper().replace(" ", "")
-                err = extract.validate(f["type"], v)
-                # Trust the LLM only when its answer passes the same validator; otherwise keep the rule result.
-                if err is None or result["error"] is not None:
-                    result = {"value": v, "value_en": llm.get("value_en"), "error": err, "source": "llm"}
-        out["field"] = result
-        log.info("field %s source=%s error=%s", f["id"], result["source"], result["error"])
-    else:
+    if body.step not in ("intent", "yesno", "field"):
         raise HTTPException(400, "unknown step")
-    return out
+    if body.step == "field" and body.field_id not in FIELD_BY_ID:
+        raise HTTPException(400, "unknown field")
+    llm_ok = body.step == "yesno" or _allow_paid(request)
+    return await nlu.understand(body.step, body.text, body.field_id, allow_llm=llm_ok)
 
 
 @app.post("/api/applications")
-def create_application(body: ApplicationIn):
+async def create_application(body: ApplicationIn, request: Request):
     if body.scheme not in FLOWS:
         raise HTTPException(400, "scheme not available")
+    if not body.consent:
+        return JSONResponse({"errors": {"consent": "consent_required"}}, status_code=422)
     errors = {}
     clean = {}
     for f in scheme_fields(body.scheme):
@@ -198,7 +178,9 @@ def create_application(body: ApplicationIn):
         errors["age"] = "below_min_age"
     if errors:
         return JSONResponse({"errors": errors}, status_code=422)
-    app_id = store.create(body.lang, body.scheme, clean, list(body.docs))
+    if _allow_paid(request):
+        clean = await nlu.add_english_spellings(clean, {f["id"]: f["type"] for f in scheme_fields(body.scheme)})
+    app_id = store.create(body.lang, body.scheme, clean, list(body.docs), channel="web", consent=True)
     for doc_id, url in body.docs.items():
         m = re.match(r"data:image/\w+;base64,(.+)", url or "")
         if m and len(m.group(1)) < 4_000_000:
@@ -212,15 +194,16 @@ def get_application(app_id: str):
     a = store.get(app_id)
     if not a:
         raise HTTPException(404, "not found")
-    return {"id": a["id"], "status": a["status"], "reason": a["reason"], "created": a["created"], "scheme": a["scheme"]}
+    return {"id": a["id"], "status": a["status"], "reason": a["reason"], "created": a["created"], "scheme": a["scheme"],
+            "channel": a.get("channel") or "web"}
 
 
 @app.get("/api/applications/{app_id}/pdf")
-def application_pdf(app_id: str):
+def application_pdf(app_id: str, request: Request):
     a = store.get(app_id)
     if not a:
         raise HTTPException(404, "not found")
-    return Response(render_pdf(a), media_type="application/pdf",
+    return Response(render_pdf(a, _base_url(request)), media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{a["id"]}.pdf"'})
 
 
@@ -252,9 +235,111 @@ def admin_metrics(request: Request):
 @app.post("/api/admin/applications/{app_id}/status")
 def admin_status(app_id: str, body: StatusIn, request: Request):
     _admin_ok(request)
-    if not store.set_status(app_id, body.status, body.reason):
+    if not store.set_status(app_id, body.status, body.reason, body.portal_ref):
         raise HTTPException(400, "bad id or status")
     return {"ok": True}
+
+
+# ------------------------------------------------------------ operator (MeeSeva / CSC counter)
+def _operator_ok(request: Request):
+    token = (os.getenv("OPERATOR_TOKEN", "") or os.getenv("ADMIN_TOKEN", "")).strip()
+    if token and request.query_params.get("token") != token and request.headers.get("x-operator-token") != token:
+        raise HTTPException(401, "operator token required")
+
+
+@app.get("/api/operator/applications/{app_id}")
+def operator_get(app_id: str, request: Request):
+    """Everything the operator needs to file it on the official portal. Aadhaar is last 4 digits only."""
+    _operator_ok(request)
+    a = store.get(app_id)
+    if not a:
+        raise HTTPException(404, "not found")
+    from .schemes import scheme_docs
+    fields = [{"id": f["id"], "type": f["type"], "label": f["label"], "value": (a["data"].get(f["id"]) or {}).get("value"),
+               "value_en": (a["data"].get(f["id"]) or {}).get("value_en")} for f in scheme_fields(a["scheme"])]
+    docs = [{"id": d["id"], "label": d["label"], "photo": d["id"] in a["docs"] and store.doc_path(a["id"], d["id"]) is not None}
+            for d in scheme_docs(a["scheme"])]
+    return {"id": a["id"], "scheme": a["scheme"], "scheme_name": SCHEMES[a["scheme"]]["name"], "lang": a["lang"],
+            "channel": a.get("channel") or "web", "status": a["status"], "reason": a["reason"],
+            "portal_ref": a.get("portal_ref"), "created": a["created"], "consent": bool(a.get("consent_at")),
+            "fields": fields, "documents": docs}
+
+
+@app.get("/api/operator/applications/{app_id}/docs/{doc_id}")
+def operator_doc(app_id: str, doc_id: str, request: Request):
+    _operator_ok(request)
+    p = store.doc_path(app_id, re.sub(r"\W", "", doc_id))
+    if not p:
+        raise HTTPException(404, "not found")
+    return FileResponse(p, media_type="image/jpeg")
+
+
+@app.post("/api/operator/applications/{app_id}/submit")
+def operator_submit(app_id: str, body: OperatorSubmitIn, request: Request):
+    """The operator filed it on the official portal and records the portal's acknowledgement number."""
+    _operator_ok(request)
+    if not store.set_status(app_id, "submitted", None, body.portal_ref.strip()):
+        raise HTTPException(404, "not found")
+    log.info("operator submitted %s", app_id)
+    return {"ok": True}
+
+
+@app.post("/api/operator/applications/{app_id}/return")
+def operator_return(app_id: str, body: OperatorReturnIn, request: Request):
+    _operator_ok(request)
+    if not store.set_status(app_id, "rejected", body.reason.strip()):
+        raise HTTPException(404, "not found")
+    return {"ok": True}
+
+
+# ------------------------------------------------------------ phone call channel
+def _base_url(request: Request) -> str:
+    env = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
+    if env:
+        return env
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    host = request.headers.get("x-forwarded-host", request.headers.get("host", request.url.netloc))
+    return f"{proto}://{host}"
+
+
+@app.post("/api/call/start")
+def call_start(body: CallStartIn):
+    """In-browser phone simulator: same engine as the real phone line."""
+    return call.start(channel="sim" if body.channel != "kiosk" else "kiosk")
+
+
+@app.post("/api/call/turn")
+async def call_turn(body: CallTurnIn, request: Request):
+    return await call.turn(body.session, body.text, body.digits, allow_llm=_allow_paid(request))
+
+
+@app.get("/api/call/audio/{key}.wav")
+def call_audio(key: str):
+    data = telephony.audio(key)
+    if not data:
+        raise HTTPException(404, "not found")
+    return Response(data, media_type="audio/wav")
+
+
+@app.post("/api/call/twilio/voice")
+async def twilio_voice(request: Request):
+    form = await request.form()
+    reply = call.start(channel="twilio", caller=form.get("From"), key="T" + str(form.get("CallSid", ""))[-30:])
+    return Response(await telephony.twiml(reply, _base_url(request)), media_type="application/xml")
+
+
+@app.post("/api/call/twilio/turn")
+async def twilio_turn(request: Request, s: str, m: str = "rec"):
+    form = await request.form()
+    sess = call.get(s)
+    text, digits = "", ""
+    if m == "keys":
+        digits = str(form.get("Digits", ""))
+    elif m == "rec":
+        digits = str(form.get("Digits", "")) if str(form.get("Digits", "")) not in ("", "hangup", "#") else ""
+        text = await telephony.transcribe_recording(str(form.get("RecordingUrl", "")), sess["lang"] if sess else None)
+    reply = await call.turn(s, text, digits, allow_llm=_allow_paid(request))
+    return Response(await telephony.twiml(reply, _base_url(request)), media_type="application/xml")
 
 
 # ------------------------------------------------------------ frontend

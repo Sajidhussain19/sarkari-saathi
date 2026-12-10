@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react'
+import { Logo } from './components.jsx'
+
+// MeeSeva / CSC counter: the operator scans the citizen's QR (or types the number),
+// sees the form already filled and checked, verifies the original papers, files it
+// on the official portal, and records the portal's acknowledgement number here.
+const LANG_NAME = { hi: 'Hindi', te: 'Telugu', en: 'English' }
+const CHANNEL = { phone: '📞 Phone call', web: '📱 Smartphone / web', sim: '📞 Phone call' }
+
+function fmt(f) {
+  if (!f.value) return '—'
+  if (f.type === 'aadhaar') return `XXXX XXXX ${String(f.value).slice(-4)}`
+  if (f.type === 'date') {
+    const d = new Date(f.value)
+    return Number.isNaN(d.getTime()) ? f.value : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  }
+  return f.value
+}
+
+export default function Operator() {
+  const params = new URLSearchParams(window.location.search)
+  const [token, setToken] = useState(() => params.get('token') || sessionStorage.getItem('op.token') || '')
+  const [id, setId] = useState(params.get('id') || '')
+  const [app, setApp] = useState(null)
+  const [err, setErr] = useState('')
+  const [needToken, setNeedToken] = useState(false)
+  const [seen, setSeen] = useState({})
+  const [portalRef, setPortalRef] = useState('')
+  const [reason, setReason] = useState('')
+  const [copied, setCopied] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const opened = useRef(Date.now())
+
+  const q = token ? `?token=${encodeURIComponent(token)}` : ''
+  const norm = (x) => {
+    const m = String(x).match(/SS-?\d{4}-?\d{4}/i)
+    if (m) return m[0].toUpperCase().replace(/^SS-?(\d{4})-?(\d{4})$/, 'SS-$1-$2')
+    const d = String(x).replace(/\D/g, '')
+    return d.length === 8 ? `SS-${d.slice(0, 4)}-${d.slice(4)}` : String(x).trim().toUpperCase()
+  }
+
+  const load = async (raw = id) => {
+    const appId = norm(raw)
+    if (!appId) return
+    setErr(''); setApp(null)
+    const r = await fetch(`/api/operator/applications/${encodeURIComponent(appId)}${q}`)
+    if (r.status === 401) { setNeedToken(true); return }
+    if (!r.ok) { setErr(`No application found for ${appId}. Check the number with the citizen.`); return }
+    setNeedToken(false)
+    setApp(await r.json())
+    setId(appId)
+    opened.current = Date.now()
+    window.history.replaceState(null, '', `/operator?id=${appId}`)
+  }
+
+  useEffect(() => { if (id) load(id) }, []) // eslint-disable-line
+
+  const copy = async (key, text) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1200) } catch { /* no clipboard */ }
+  }
+
+  const act = async (path, body) => {
+    const r = await fetch(`/api/operator/applications/${app.id}/${path}${q}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    })
+    if (r.ok) load(app.id)
+    else setErr('Could not save. Please try again.')
+  }
+
+  const allSeen = app && app.documents.every((d) => seen[d.id])
+  const minutes = Math.max(1, Math.round((Date.now() - opened.current) / 60000))
+
+  return (
+    <div className="operator">
+      <header className="top"><Logo small /><h1>MeeSeva / CSC counter</h1></header>
+
+      <form className="op-find" onSubmit={(e) => { e.preventDefault(); load() }}>
+        <input value={id} onChange={(e) => setId(e.target.value)} placeholder="SS-1234-5678" aria-label="Application number" />
+        <button className="primary" type="submit">Open</button>
+        {'BarcodeDetector' in window && <button type="button" className="secondary" onClick={() => setScanning(true)}>📷 Scan QR</button>}
+      </form>
+      <p className="op-hint">Scan the QR on the citizen's phone or printout with any phone camera, or type the number they read out.</p>
+      {scanning && <Scanner onCode={(c) => { setScanning(false); load(c) }} onClose={() => setScanning(false)} />}
+
+      {needToken && (
+        <form className="op-find" onSubmit={(e) => { e.preventDefault(); sessionStorage.setItem('op.token', token); load() }}>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Operator access code" aria-label="Operator access code" />
+          <button className="primary" type="submit">Unlock</button>
+        </form>
+      )}
+      {err && <p className="warn">{err}</p>}
+
+      {app && (
+        <article className="op-card">
+          <div className="op-head">
+            <div>
+              <p className="op-id">{app.id}</p>
+              <p className="op-scheme">{app.scheme_name.en}{app.lang !== 'en' ? ` · ${app.scheme_name[app.lang]}` : ''}</p>
+            </div>
+            <span className={`status-pill ${app.status}`}>{{ prepared: 'Ready to file', submitted: 'Filed on portal', verification: 'Under verification', approved: 'Approved', rejected: 'Sent back' }[app.status] || app.status}</span>
+          </div>
+          <p className="op-meta">
+            {CHANNEL[app.channel] || app.channel} · spoken in {LANG_NAME[app.lang] || app.lang} ·
+            prepared {new Date(app.created * 1000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} ·
+            {app.consent ? ' ✓ citizen consented to share' : ' ⚠ no consent recorded'}
+          </p>
+
+          <h2>1 · Copy into the portal</h2>
+          <p className="op-hint">Every value was read back to the citizen and confirmed by them. Aadhaar checksum already verified.</p>
+          <table className="op-table">
+            <tbody>
+              {app.fields.map((f) => (
+                <tr key={f.id}>
+                  <th>{f.label.en}<small>{f.label[app.lang] !== f.label.en ? f.label[app.lang] : ''}</small></th>
+                  <td>
+                    <span className="op-val">{f.value_en && f.value_en !== f.value && ['name', 'text'].includes(f.type) ? f.value_en : fmt(f)}</span>
+                    {f.value_en && f.value_en !== f.value && ['name', 'text'].includes(f.type) && <small className="op-en">as spoken: {f.value}</small>}
+                    {f.type === 'aadhaar' && <small className="op-en">Only the last 4 digits are stored. Type the full number from the original card.</small>}
+                  </td>
+                  <td className="op-copy">
+                    {f.type !== 'aadhaar' && f.value && (
+                      <button type="button" className="ghost" onClick={() => copy(f.id, f.value_en && f.type !== 'date' ? f.value_en : f.value)}>
+                        {copied === f.id ? '✓' : 'Copy'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <h2>2 · Check the original papers</h2>
+          <ul className="op-docs">
+            {app.documents.map((d) => (
+              <li key={d.id}>
+                <label>
+                  <input type="checkbox" checked={!!seen[d.id]} onChange={(e) => setSeen({ ...seen, [d.id]: e.target.checked })} />
+                  {d.label.en} <small>{d.label[app.lang] !== d.label.en ? d.label[app.lang] : ''}</small>
+                </label>
+                {d.photo && <a href={`/api/operator/applications/${app.id}/docs/${d.id}${q}`} target="_blank" rel="noreferrer">photo sent ↗</a>}
+              </li>
+            ))}
+          </ul>
+
+          <h2>3 · File on the official portal</h2>
+          {app.status === 'prepared' ? (
+            <div className="op-actions">
+              <form onSubmit={(e) => { e.preventDefault(); act('submit', { portal_ref: portalRef }) }}>
+                <input value={portalRef} onChange={(e) => setPortalRef(e.target.value)} placeholder="Portal acknowledgement no." aria-label="Portal acknowledgement number" />
+                <button className="primary" type="submit" disabled={!allSeen || portalRef.trim().length < 3}>✓ Mark as filed</button>
+              </form>
+              {!allSeen && <p className="op-hint">Tick every original document first.</p>}
+              <form onSubmit={(e) => { e.preventDefault(); act('return', { reason }) }}>
+                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason, e.g. death certificate missing" aria-label="Reason to send back" />
+                <button className="secondary" type="submit" disabled={reason.trim().length < 3}>Send back</button>
+              </form>
+            </div>
+          ) : (
+            <p className="op-done">
+              {app.status === 'rejected' ? `Sent back: ${app.reason}` : `✓ Filed on the portal · acknowledgement ${app.portal_ref || '—'}`}
+              {app.status !== 'rejected' && <span> · The citizen sees this when they check their number.</span>}
+            </p>
+          )}
+          {app.status === 'prepared' && <p className="op-hint">Opened {minutes} min ago. No retyping from paper, no re-asking the citizen.</p>}
+        </article>
+      )}
+    </div>
+  )
+}
+
+// Camera QR scan where the browser supports it (Chrome on Android and ChromeOS).
+function Scanner({ onCode, onClose }) {
+  const video = useRef(null)
+  useEffect(() => {
+    let stream
+    let stop = false
+    const det = new window.BarcodeDetector({ formats: ['qr_code'] })
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((s) => {
+      stream = s
+      video.current.srcObject = s
+      video.current.play()
+      const tick = async () => {
+        if (stop) return
+        try {
+          const codes = await det.detect(video.current)
+          if (codes[0]) { onCode(codes[0].rawValue); return }
+        } catch { /* frame not ready */ }
+        requestAnimationFrame(tick)
+      }
+      tick()
+    }).catch(onClose)
+    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()) }
+  }, []) // eslint-disable-line
+  return (
+    <div className="scanner">
+      <video ref={video} playsInline muted />
+      <button className="secondary" onClick={onClose}>Close</button>
+    </div>
+  )
+}

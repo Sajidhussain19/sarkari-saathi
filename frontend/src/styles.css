@@ -206,3 +206,78 @@ li.filled .fval { animation: pop .45s ease; }
 .try { display: grid; gap: 4px; text-align: left; background: #fff; border: 1px dashed #99f6e4; border-radius: 16px; padding: 14px 18px; max-width: 520px; width: 100%; font-size: 15px; }
 .try b { color: var(--brand-2); font-size: 14px; letter-spacing: .3px; }
 .try em { font-style: normal; color: var(--muted); font-size: 13px; }
+
+/* channels on the landing page */
+.channels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; width: 100%; }
+.channel { display: grid; gap: 2px; text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; font-size: 22px; }
+.channel b { font-size: 16px; }
+.channel span { font-size: 13px; color: var(--muted); }
+.channel:hover { border-color: var(--brand); }
+
+/* handoff to the counter */
+.handoff { display: flex; align-items: center; gap: 16px; background: var(--accent-soft); border: 1px solid #fcd34d; border-radius: 18px; padding: 12px 16px; text-align: left; margin-top: 6px; }
+.handoff img { border-radius: 10px; background: #fff; flex: none; }
+.handoff-title { margin: 0; font-weight: 700; font-size: 17px; }
+.handoff-sub { margin: 4px 0 0; color: #92400e; font-size: 14px; }
+.status-pill.prepared { background: var(--accent-soft); color: #92400e; }
+.status-pill.submitted { background: #dbeafe; color: #1e40af; }
+
+/* MeeSeva / CSC operator */
+.operator { max-width: 980px; margin: 0 auto; padding: 0 16px 48px; }
+.operator h1 { font-size: 20px; margin: 0; }
+.op-find { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.op-find input, .op-actions input { padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); min-width: 220px; flex: 1; }
+.op-hint { color: var(--muted); font-size: 14px; margin: 6px 0; }
+.op-card { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 20px; margin-top: 16px; }
+.op-card h2 { font-size: 16px; color: var(--brand-2); margin: 22px 0 6px; }
+.op-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.op-id { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 1.5px; color: var(--brand-2); }
+.op-scheme { margin: 2px 0 0; font-weight: 600; }
+.op-meta { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.op-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.op-table th, .op-table td { text-align: left; border-bottom: 1px solid var(--line); padding: 9px 6px; vertical-align: top; }
+.op-table th { width: 34%; font-weight: 600; }
+.op-table th small, .op-en { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+.op-val { font-weight: 600; }
+.op-copy { width: 70px; text-align: right; }
+.op-docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.op-docs li { display: flex; justify-content: space-between; gap: 10px; background: #fafaf9; border-radius: 12px; padding: 10px 12px; }
+.op-docs label { display: flex; gap: 10px; align-items: center; }
+.op-docs input { width: 20px; height: 20px; }
+.op-docs small { color: var(--muted); }
+.op-actions { display: grid; gap: 10px; }
+.op-actions form { display: flex; gap: 8px; flex-wrap: wrap; }
+.op-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.op-done { background: #dcfce7; color: var(--ok); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
+.op-done span { font-weight: 400; color: var(--ink); }
+.scanner { margin-top: 10px; display: grid; gap: 8px; max-width: 420px; }
+.scanner video { width: 100%; border-radius: 16px; background: #000; }
+
+/* phone simulator */
+.phone-page { max-width: 1000px; margin: 0 auto; padding: 16px; display: grid; gap: 28px; grid-template-columns: 1fr; justify-items: center; }
+@media (min-width: 860px) { .phone-page { grid-template-columns: 340px 1fr; align-items: start; justify-items: stretch; } }
+.phone-page .back { grid-column: 1 / -1; justify-self: start; }
+.phone { width: 320px; background: #1c1917; border-radius: 40px; padding: 22px 20px 26px; box-shadow: 0 20px 50px rgb(28 25 23 / 30%); }
+.phone-screen { background: linear-gradient(160deg, #134e4a, #0f766e); color: #ecfeff; border-radius: 18px; min-height: 170px; padding: 14px; text-align: center; display: grid; align-content: start; gap: 4px; }
+.phone-carrier { margin: 0; font-size: 12px; opacity: .8; text-align: left; }
+.phone-big { margin: 18px 0 0; font-size: 24px; font-weight: 700; }
+.phone-sub { margin: 0; font-size: 14px; opacity: .9; }
+.phone-keys { margin: 6px 0 0; font-size: 26px; letter-spacing: 3px; font-variant-numeric: tabular-nums; word-break: break-all; }
+.phone-wave { display: flex; gap: 5px; justify-content: center; margin-top: 10px; height: 26px; align-items: center; }
+.phone-wave i { width: 5px; background: #99f6e4; border-radius: 3px; animation: wave 1s ease-in-out infinite; }
+.phone-wave i:nth-child(2) { animation-delay: .1s } .phone-wave i:nth-child(3) { animation-delay: .2s } .phone-wave i:nth-child(4) { animation-delay: .3s } .phone-wave i:nth-child(5) { animation-delay: .4s }
+@keyframes wave { 0%, 100% { height: 6px } 50% { height: 24px } }
+.phone-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 4px 14px; }
+.phone-key { background: #292524; color: #fafaf9; font-size: 26px; font-weight: 600; height: 58px; border-radius: 16px; }
+.phone-key:active { background: #44403c; }
+.phone-calls { display: flex; justify-content: center; }
+.phone-dial, .phone-hang { width: 70px; height: 70px; border-radius: 50%; font-size: 30px; color: #fff; }
+.phone-dial { background: #16a34a; }
+.phone-dial:disabled { opacity: .4; }
+.phone-hang { background: #dc2626; transform: rotate(135deg); }
+.phone-side h1 { font-size: clamp(24px, 4vw, 32px); margin: 0 0 8px; }
+.phone-side ul { padding-left: 18px; line-height: 1.8; }
+.phone-result { background: var(--accent-soft); border: 1px solid #fcd34d; border-radius: 16px; padding: 14px; display: grid; gap: 10px; margin: 12px 0; }
+.phone-result p { margin: 0; }
+.phone-log { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 12px 12px 12px 34px; display: grid; gap: 8px; max-height: 50vh; overflow: auto; font-size: 15px; }
+.phone-log .you { color: var(--brand-2); font-weight: 600; }

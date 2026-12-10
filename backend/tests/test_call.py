@@ -1,0 +1,227 @@
+"""Whole phone calls through the engine, in Hindi, Telugu and English, plus the operator handoff."""
+import asyncio
+
+from fastapi.testclient import TestClient
+
+from app import call, extract, store
+from app.main import app
+
+AADHAAR = "234123412346"  # passes the Verhoeff check
+
+
+def run(sid, text="", digits=""):
+    return asyncio.run(call.turn(sid, text, digits, allow_llm=False))
+
+
+def test_aadhaar_fixture_is_valid():
+    assert extract.verhoeff_ok(AADHAAR)
+
+
+def test_full_widow_call_hindi_by_voice():
+    r = call.start("sim")
+    sid = r["session"]
+    assert r["expect"] == "lang"
+    r = run(sid, "हिंदी")
+    assert r["lang"] == "hi" and r["phase"] == "intent"
+    r = run(sid, "मेरे पति नहीं रहे, मुझे पेंशन चाहिए")
+    assert r["phase"] == "confirmScheme"
+    r = run(sid, "हाँ")
+    assert r["phase"] == "elig"
+    for _ in range(3):
+        r = run(sid, "हाँ जी")
+    assert r["phase"] == "consent" and "सहमत" in r["say"]
+    r = run(sid, "हाँ")
+    assert r["phase"] == "field" and r["field"]["id"] == "full_name"
+    answers = [
+        "मेरा नाम कमला देवी है", "रमेश कुमार", "पंद्रह मार्च दो हज़ार चौबीस", "पचपन साल", "रामपुर", "गया",
+        "नौ आठ सात छह पाँच चार तीन दो एक शून्य", "दो तीन चार एक दो तीन चार एक दो तीन चार छह",
+        "एक दो तीन चार पाँच छह सात आठ नौ", "एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार",
+    ]
+    for a in answers:
+        r = run(sid, a)
+        assert r["field"]["sub"] == "confirm", (a, r["say"])
+        r = run(sid, "हाँ")
+    assert r["end"] and r["app_id"]
+    assert "मी-सेवा" in r["say"] and "एस एस" not in r["say"]
+    saved = store.get(r["app_id"])
+    assert saved["channel"] == "phone" and saved["status"] == "prepared"
+    assert saved["data"]["aadhaar"]["value"] == "XXXXXXXX2346"  # full Aadhaar never stored
+    assert saved["data"]["full_name"]["value"] == "कमला देवी"
+    assert saved["consent_at"]
+
+
+def test_keypad_only_call_telugu_old_age():
+    sid = call.start("sim")["session"]
+    run(sid, digits="2")  # Telugu
+    r = run(sid, "నాకు వృద్ధాప్య పింఛను కావాలి")
+    assert r["phase"] == "confirmScheme"
+    r = run(sid, digits="1")
+    for _ in range(3):
+        r = run(sid, digits="1")
+    r = run(sid, digits="1")  # consent
+    assert r["field"]["id"] == "full_name"
+    for a in ["లక్ష్మి దేవి", "వెంకటేశ్వర్లు"]:
+        run(sid, a)
+        run(sid, digits="1")
+    r = run(sid, digits="68#")  # age typed on the keypad
+    assert r["field"]["sub"] == "confirm" and "6 8" not in r["say"]
+    run(sid, digits="1")
+    for a in ["కొండాపూర్", "నల్గొండ"]:
+        run(sid, a)
+        run(sid, digits="1")
+    for keys in ["9876543210#", AADHAAR + "#", "123456789#"]:
+        r = run(sid, digits=keys)
+        assert r["field"]["sub"] == "confirm", r["say"]
+        r = run(sid, digits="1")
+    r = run(sid, "SBIN0001234")
+    r = run(sid, digits="1")
+    assert r["end"] and store.get(r["app_id"])["scheme"] == "old_age_pension"
+
+
+def test_help_correction_back_and_repeat_english():
+    sid = call.start("sim")["session"]
+    run(sid, "English")
+    run(sid, "my husband passed away I need pension")
+    run(sid, "yes")
+    for _ in range(3):
+        run(sid, "yes")
+    run(sid, "yes")
+    # jump to the age field
+    for a in ["Kamla Devi", "Ramesh Kumar", "15 March 2024"]:
+        run(sid, a)
+        run(sid, "yes")
+    r = run(sid, "fifty two")
+    assert "5 2" not in r["say"] and r["field"]["sub"] == "confirm"
+    r = run(sid, "no, it is sixty two")  # correction carries the new answer
+    assert r["field"]["sub"] == "confirm" and "62" in r["say"]
+    run(sid, "yes")
+    run(sid, "Rampur")
+    run(sid, "yes")
+    run(sid, "Gaya")
+    run(sid, "yes")
+    run(sid, "9876543210")
+    run(sid, "yes")
+    run(sid, AADHAAR)
+    run(sid, "yes")
+    run(sid, "123456789")
+    run(sid, "yes")
+    r = run(sid, "what is IFSC?")
+    assert "branch" in r["say"] and r["field"]["id"] == "ifsc"
+    r = run(sid, digits="0")
+    assert r["say"] == call.get(sid)["last"]
+    r = run(sid, digits="*")  # back to the bank account
+    assert r["field"]["id"] == "bank_account"
+
+
+def test_bad_aadhaar_checksum_is_caught_on_the_call():
+    sid = call.start("sim")["session"]
+    run(sid, digits="3")
+    run(sid, "old age pension")
+    for _ in range(5):
+        run(sid, digits="1")
+    for a in ["Ram Lal", "Shyam Lal", "70", "Rampur", "Gaya", "9876543210"]:
+        run(sid, a)
+        run(sid, digits="1")
+    r = run(sid, digits="234123412345#")  # one digit wrong
+    assert "valid" in r["say"] and r["field"]["sub"] == "ask"
+
+
+def test_declining_consent_ends_without_saving():
+    before = len(store.list_all())
+    sid = call.start("sim")["session"]
+    run(sid, digits="3")
+    run(sid, "widow pension")
+    for _ in range(4):
+        run(sid, digits="1")
+    r = run(sid, digits="2")  # no consent
+    assert r["end"] and not r["app_id"]
+    assert len(store.list_all()) == before
+
+
+def test_silence_three_times_ends_call():
+    sid = call.start("sim")["session"]
+    run(sid, digits="1")
+    run(sid)
+    run(sid)
+    r = run(sid)
+    assert r["end"]
+
+
+def test_not_eligible_widow_is_offered_old_age():
+    sid = call.start("sim")["session"]
+    run(sid, digits="3")
+    run(sid, "widow pension")
+    run(sid, "yes")
+    run(sid, "yes")
+    r = run(sid, "no")  # husband alive
+    assert r["phase"] == "offerOldAge"
+
+
+def test_help_detection_does_not_eat_answers():
+    assert extract.detect_command("IFSC kya hai") == "help"
+    assert extract.detect_command("ఐఎఫ్ఎస్సీ అంటే ఏమిటి") == "help"
+    assert extract.detect_command("आधार क्या होता है") == "help"
+    assert extract.detect_command("mera naam Kamla Devi hai") is None
+    assert extract.detect_command("SBIN0001234") is None
+    assert extract.is_correction("nahi, baasath") is True
+    assert extract.is_correction("nahi galat hai") is False
+    assert extract.is_correction("no") is False
+
+
+# ------------------------------------------------------------ HTTP: web consent, operator, twilio
+client = TestClient(app)
+
+
+def _web_payload(consent=True):
+    data = {
+        "full_name": "Kamla Devi", "husband_name": "Ramesh Kumar", "death_date": "2024-03-15", "age": "55",
+        "village": "Rampur", "district": "Gaya", "mobile": "9876543210", "aadhaar": AADHAAR,
+        "bank_account": "123456789", "ifsc": "SBIN0001234",
+    }
+    return {"lang": "en", "scheme": "widow_pension", "consent": consent,
+            "data": {k: {"value": v, "value_en": v} for k, v in data.items()}}
+
+
+def test_web_submit_needs_consent():
+    r = client.post("/api/applications", json=_web_payload(consent=False))
+    assert r.status_code == 422 and "consent" in r.json()["errors"]
+
+
+def test_operator_flow_end_to_end():
+    app_id = client.post("/api/applications", json=_web_payload()).json()["id"]
+    assert client.get(f"/api/applications/{app_id}").json()["status"] == "prepared"
+    op = client.get(f"/api/operator/applications/{app_id}").json()
+    aad = next(f for f in op["fields"] if f["id"] == "aadhaar")
+    assert aad["value"] == "XXXXXXXX2346" and op["consent"]
+    assert client.post(f"/api/operator/applications/{app_id}/submit", json={"portal_ref": "AASARA/2026/77812"}).json()["ok"]
+    assert client.get(f"/api/applications/{app_id}").json()["status"] == "submitted"
+    assert client.get(f"/api/operator/applications/{app_id}").json()["portal_ref"] == "AASARA/2026/77812"
+
+
+def test_operator_token_enforced(monkeypatch):
+    monkeypatch.setenv("OPERATOR_TOKEN", "s3cret")
+    app_id = client.post("/api/applications", json=_web_payload()).json()["id"]
+    assert client.get(f"/api/operator/applications/{app_id}").status_code == 401
+    assert client.get(f"/api/operator/applications/{app_id}?token=s3cret").status_code == 200
+
+
+def test_pdf_html_has_operator_qr():
+    from app.pdf import render_html
+    app_id = client.post("/api/applications", json=_web_payload()).json()["id"]
+    html = render_html(store.get(app_id), "https://example.org")
+    assert "data:image/png;base64," in html and "XXXX XXXX 2346" in html and "MeeSeva" in html
+
+
+def test_twilio_webhook_returns_twiml():
+    r = client.post("/api/call/twilio/voice", data={"CallSid": "CA123", "From": "+919876543210"})
+    assert r.status_code == 200 and "<Gather" in r.text and "<Record" in r.text and "<Say" in r.text
+    r = client.post("/api/call/twilio/turn?s=TCA123&m=keys", data={"Digits": "2"})
+    assert "te-IN" in r.text
+    r = client.post("/api/call/twilio/turn?s=TCA123&m=silence", data={})
+    assert "<Response>" in r.text
+
+
+def test_simulator_api():
+    r = client.post("/api/call/start", json={}).json()
+    r = client.post("/api/call/turn", json={"session": r["session"], "digits": "3"}).json()
+    assert r["lang"] == "en" and r["phase"] == "intent"

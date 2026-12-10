@@ -207,6 +207,67 @@ DOCUMENTS = [
 ]
 
 
+# "What does that mean?" — a plain explanation for every question, read before asking again.
+FIELD_HELP = {
+    "full_name": {
+        "hi": "आपका वही नाम जो आधार कार्ड पर लिखा है।",
+        "te": "మీ ఆధార్ కార్డులో ఉన్న పేరే చెప్పండి.",
+        "en": "Your name exactly as it is written on your Aadhaar card.",
+    },
+    "husband_name": {
+        "hi": "आपके पति का नाम, जैसा मृत्यु प्रमाण पत्र पर लिखा है।",
+        "te": "మీ భర్త పేరు, మరణ ధృవీకరణ పత్రంలో ఉన్నట్లు.",
+        "en": "Your late husband's name, as it is written on the death certificate.",
+    },
+    "guardian_name": {
+        "hi": "सरकारी फ़ॉर्म में पिता या पति का नाम लिखना होता है। जिसका नाम आपके आधार पर है, वह बताइए।",
+        "te": "ప్రభుత్వ ఫారంలో తండ్రి లేదా భర్త పేరు రాయాలి. మీ ఆధార్‌లో ఎవరి పేరు ఉందో అది చెప్పండి.",
+        "en": "Government forms ask for a father's or husband's name. Say the one printed on your Aadhaar.",
+    },
+    "death_date": {
+        "hi": "जिस दिन आपके पति का देहांत हुआ, वह तारीख। यह मृत्यु प्रमाण पत्र पर लिखी होती है। पूरी याद न हो तो महीना और साल बताइए।",
+        "te": "మీ భర్త మరణించిన రోజు. ఇది మరణ ధృవీకరణ పత్రంలో ఉంటుంది. గుర్తు లేకపోతే నెల, సంవత్సరం చెప్పండి.",
+        "en": "The day your husband passed away. It is on the death certificate. If you don't remember the day, say the month and year.",
+    },
+    "age": {
+        "hi": "आपकी आज की उम्र, सालों में। पक्का न पता हो तो अंदाज़ा बताइए, कागज़ों से जाँच हो जाएगी।",
+        "te": "ఈ రోజు మీ వయస్సు, సంవత్సరాలలో. సరిగ్గా తెలియకపోతే సుమారుగా చెప్పండి, పత్రాలతో సరిచూస్తారు.",
+        "en": "How old you are today, in years. If you are not sure, a close guess is fine; the documents will confirm it.",
+    },
+    "village": {
+        "hi": "जिस गाँव या शहर में आप अभी रहती हैं।",
+        "te": "మీరు ఇప్పుడు ఉంటున్న గ్రామం లేదా పట్టణం.",
+        "en": "The village or town where you live now.",
+    },
+    "district": {
+        "hi": "आपका ज़िला। यह आधार कार्ड के पते में लिखा होता है।",
+        "te": "మీ జిల్లా. ఇది ఆధార్ కార్డు చిరునామాలో ఉంటుంది.",
+        "en": "Your district. It is in the address on your Aadhaar card.",
+    },
+    "mobile": {
+        "hi": "कोई भी मोबाइल नंबर जिस पर आपको या घर वालों को खबर मिल सके। बटन से भी दबा सकती हैं।",
+        "te": "మీకు లేదా ఇంట్లో వారికి సమాచారం అందే ఏ మొబైల్ నంబర్ అయినా. బటన్లతో కూడా నొక్కవచ్చు.",
+        "en": "Any mobile number where you or your family can get updates. You can also type it on the keypad.",
+    },
+    "aadhaar": {
+        "hi": "आधार कार्ड पर बारह अंकों का नंबर होता है, चार-चार के तीन हिस्सों में। हम पूरा नंबर नहीं रखते, सिर्फ़ आख़िरी चार अंक।",
+        "te": "ఆధార్ కార్డులో నాలుగు నాలుగు అంకెలుగా పన్నెండు అంకెల నంబర్ ఉంటుంది. మేము పూర్తి నంబర్ దాచుకోము, చివరి నాలుగు అంకెలు మాత్రమే.",
+        "en": "Your Aadhaar card has a twelve-digit number in three groups of four. We do not keep the full number, only the last four digits.",
+    },
+    "bank_account": {
+        "hi": "पेंशन का पैसा इसी खाते में आएगा। खाता नंबर बैंक पासबुक के पहले पन्ने पर लिखा होता है।",
+        "te": "పింఛను డబ్బు ఈ ఖాతాలోకి వస్తుంది. ఖాతా నంబర్ పాస్‌బుక్ మొదటి పేజీలో ఉంటుంది.",
+        "en": "The pension money is paid into this account. The number is on the first page of your bank passbook.",
+    },
+    "ifsc": {
+        "hi": "IFSC आपकी बैंक शाखा का ग्यारह अक्षरों का कोड है, ताकि पैसा सही शाखा में जाए। यह पासबुक के पहले पन्ने पर, खाता नंबर के पास लिखा होता है।",
+        "te": "IFSC అంటే మీ బ్యాంక్ శాఖకు ఉండే పదకొండు అక్షరాల కోడ్, డబ్బు సరైన శాఖకు వెళ్ళడానికి. ఇది పాస్‌బుక్ మొదటి పేజీలో, ఖాతా నంబర్ దగ్గర ఉంటుంది.",
+        "en": "IFSC is the eleven-character code of your bank branch, so the money reaches the right branch. It is on the first page of your passbook, near the account number.",
+    },
+}
+for _f in FIELDS:
+    _f["help"] = FIELD_HELP[_f["id"]]
+
 FIELD_BY_ID = {f["id"]: f for f in FIELDS}
 DOC_BY_ID = {d["id"]: d for d in DOCUMENTS}
 

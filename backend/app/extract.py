@@ -145,15 +145,34 @@ def parse_yes_no(text: str) -> bool | None:
     return None
 
 
+# "What does that mean?" / "IFSC kya hai?" / "ఐఎఫ్ఎస్సీ అంటే ఏమిటి?"
+_HELP_PHRASES = (
+    "kya hai", "kya hota", "kya matlab", "matlab kya", "samajh nahi", "samjha nahi", "nahi samjhi",
+    "क्या है", "क्या होता", "मतलब", "समझ नहीं", "समझी नहीं", "समझा नहीं", "मदद", "madad", "help",
+    "what is", "what's", "what does", "meaning", "i don't understand", "dont understand", "don't know what",
+    "అంటే ఏమిటి", "అంటే ఏంటి", "అర్థం కాలేదు", "అర్థం కాలే", "ఏమిటి అది", "సహాయం",
+)
+
+
 def detect_command(text: str) -> str | None:
     toks = set(_tokens(text))
     joined = normalize(text).lower()
+    if any(p in joined for p in _HELP_PHRASES):
+        return "help"
     for cmd, words in COMMANDS.items():
+        if cmd == "help":
+            continue
         if toks & words:
-            if cmd == "help" and not any(k in joined for k in ("nahi aaya", "नहीं आया", "नही आया", "కాలేదు", "help", "मदद", "madad", "సహాయం")):
-                continue
             return cmd
     return None
+
+
+def is_correction(text: str) -> bool:
+    """'No, it is sixty two' carries a new answer; a bare 'no' does not."""
+    fillers = {"hai", "है", "ji", "जी", "its", "it", "is", "it's", "that", "sir", "madam", "nahi", "ఇది", "అది",
+               "galat", "गलत", "ग़लत", "wrong", "తప్పు", "not", "correct", "sahi", "सही", "ye", "yeh", "यह", "वो"}
+    rest = [t for t in _tokens(text) if t not in NO and t not in YES and t not in fillers]
+    return parse_yes_no(text) is False and any(t.isdigit() or t in NUM_WORDS or len(t) > 2 for t in rest)
 
 
 def detect_intent(text: str) -> dict:

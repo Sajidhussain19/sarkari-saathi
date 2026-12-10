@@ -3,6 +3,9 @@ import { LANGS, shown, spoken, t } from './i18n.js'
 import { browserCanListen, canRecord, listen, speak, stopSpeaking } from './voice.js'
 import { Logo, MicButton, Progress, FormCard, Keypad, TextFallback, Docs } from './components.jsx'
 import Admin from './Admin.jsx'
+import Operator from './Operator.jsx'
+import PhoneSim from './PhoneSim.jsx'
+import QRCode from 'qrcode'
 
 const SAVE_KEY = 'saathi.v1'
 const api = async (path, body) => {
@@ -28,6 +31,8 @@ const FIELD_WORDS = [
 
 export default function App() {
   if (window.location.pathname.startsWith('/admin')) return <Admin />
+  if (window.location.pathname.startsWith('/operator')) return <Operator />
+  if (window.location.pathname.startsWith('/call')) return <PhoneSim />
   return <Saathi />
 }
 
@@ -130,6 +135,7 @@ function Saathi() {
     if (st.phase === 'confirmScheme') return t('confirmScheme', L, F(st).name[L])
     if (st.phase === 'elig') return F(st).elig[st.eligIdx].q[L]
     if (st.phase === 'offerOldAge') return t('offerOldAge', L)
+    if (st.phase === 'consent') return t('consent', L)
     if (st.phase === 'field') {
       const f = F(st).fields[st.fieldIdx]
       return st.sub === 'confirm' ? t('youSaid', L, spoken(f.type, st.pending.value, L)) : f.q[L]
@@ -190,7 +196,10 @@ function Saathi() {
 
     if (res.command === 'repeat') return ask(promptFor(st))
     if (res.command === 'back') return goBack(st)
-    if (res.command === 'help' && st.phase === 'field') return ask(`${field.example[L]}. ${field.q[L]}`)
+    if (res.command === 'help' && st.phase === 'field') {
+      track('help', { field: field.id })
+      return ask(`${field.help?.[L] || ''} ${field.example[L]}. ${field.q[L]}`)
+    }
 
     switch (st.phase) {
       case 'intent': {
@@ -217,11 +226,15 @@ function Saathi() {
         }
         if (st.eligIdx + 1 < F(st).elig.length) return go({ eligIdx: st.eligIdx + 1 })
         track('eligible')
-        return go({ phase: 'field', fieldIdx: 0, sub: 'ask' }, t('eligPass', L))
+        return go({ phase: 'consent' })
       }
       case 'offerOldAge':
         if (res.answer === true) { track('scheme'); return go({ phase: 'elig', scheme: 'old_age_pension', eligIdx: 0 }, t('eligIntro', L)) }
         if (res.answer === false) { set({ phase: 'ineligible' }); return say(t('eligFail', L)) }
+        return ask(t('sayYesNo', L))
+      case 'consent':
+        if (res.answer === true) return go({ phase: 'field', fieldIdx: 0, sub: 'ask', consent: true }, t('firstField', L))
+        if (res.answer === false) { set({ phase: 'ineligible' }); return say(t('consentNo', L)) }
         return ask(t('sayYesNo', L))
       case 'field': {
         if (st.sub === 'confirm') {
@@ -229,6 +242,12 @@ function Saathi() {
             track('field_ok', { field: field.id })
             const data = { ...st.data, [field.id]: st.pending }
             return nextField(st, data)
+          }
+          if (res.answer === false && res.correction) {
+            // "No, it is sixty two": take the new answer straight away.
+            set({ sub: 'ask', pending: null })
+            sRef.current = { ...sRef.current, sub: 'ask', pending: null }
+            return handleAnswer(text, typed)
           }
           if (res.answer === false) return go({ sub: 'ask', pending: null }, t('askAgain', L))
           // Neither yes nor no: treat it as a corrected answer.
@@ -267,7 +286,8 @@ function Saathi() {
   const goBack = (st) => {
     if (st.phase === 'field' && st.sub === 'confirm') return go({ sub: 'ask', pending: null })
     if (st.phase === 'field' && st.fieldIdx > 0) return go({ fieldIdx: st.fieldIdx - 1, sub: 'ask', pending: null, failures: 0 })
-    if (st.phase === 'field') return go({ phase: 'elig', eligIdx: F(st).elig.length - 1 })
+    if (st.phase === 'field') return go({ phase: 'consent' })
+    if (st.phase === 'consent') return go({ phase: 'elig', eligIdx: F(st).elig.length - 1 })
     if (st.phase === 'elig' && st.eligIdx > 0) return go({ eligIdx: st.eligIdx - 1 })
     if (st.phase === 'elig' || st.phase === 'confirmScheme' || st.phase === 'offerOldAge') return go({ phase: 'intent', scheme: null })
     if (st.phase === 'docs') return go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' })
@@ -287,14 +307,15 @@ function Saathi() {
     set({ phase: 'submitting' })
     setVoice('thinking')
     try {
-      const { id } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs })
+      const { id } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs, consent: !!st.consent })
       track('submitted', { ms: Date.now() - startedAt.current })
-      set({ phase: 'done', appId: id, status: 'submitted' })
+      set({ phase: 'done', appId: id, status: 'prepared' })
       setVoice('idle')
       await say(t('done', L, id.split('').join(' ').replace(/-/g, ', ')))
     } catch (e) {
       setVoice('idle')
       const bad = Object.keys(e.body?.errors || {})[0]
+      if (bad === 'consent') return go({ phase: 'consent' })
       if (bad) return editField(bad)
       set({ phase: 'review' })
       return ask(t('notHeard', L))
@@ -380,6 +401,10 @@ function Saathi() {
             <span>తెలుగు: “నాకు వృద్ధాప్య పింఛను కావాలి”</span>
             <em>Use fake details. Allow the microphone when Chrome asks.</em>
           </div>
+          <div className="channels">
+            <a className="channel" href="/call">📞 <b>Call Saathi</b><span>Any basic phone · no app, no screen</span></a>
+            <a className="channel" href="/operator">🏢 <b>MeeSeva operator</b><span>Open a prepared application</span></a>
+          </div>
           <TrackBox onCheck={(id, l) => { set({ lang: l, phase: 'track' }); sRef.current = { ...sRef.current, lang: l }; checkStatus(id) }} />
           <p className="engine">{cloud ? '🎙️ Sarvam AI voice' : '🎙️ Browser voice (demo mode)'} · {cfg.providers.openai ? 'AI understanding on' : 'offline understanding'}</p>
         </main>
@@ -388,9 +413,9 @@ function Saathi() {
     )
   }
 
-  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, offerOldAge: 1, ineligible: 1, field: 2, docs: 3, review: 4, submitting: 4, done: 5, track: 5 }[s.phase]
+  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, offerOldAge: 1, consent: 1, ineligible: 1, field: 2, docs: 3, review: 4, submitting: 4, done: 5, track: 5 }[s.phase]
   const lastSaathi = [...log].reverse().find((m) => m.who === 'saathi')
-  const yesNo = ['confirmScheme', 'elig', 'offerOldAge', 'review'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
+  const yesNo = ['confirmScheme', 'elig', 'offerOldAge', 'consent', 'review'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
 
   return (
     <div className="shell">
@@ -454,6 +479,7 @@ function Saathi() {
               <p className="id-label">Tracking ID</p>
               <p className="track-id">{s.appId}</p>
               <span className={`status-pill ${s.status}`}>{t(`status.${s.status}`, lang)}</span>
+              {s.phase === 'done' && <Handoff id={s.appId} lang={lang} />}
               <div className="done-actions">
                 <a className="primary" href={`/api/applications/${s.appId}/pdf`} target="_blank" rel="noreferrer">📄 {t('ui.downloadPdf', lang)}</a>
                 <button className="secondary" onClick={() => checkStatus(s.appId)}>🔔 {t('ui.checkStatus', lang)}</button>
@@ -496,5 +522,21 @@ function TrackBox({ onCheck }) {
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder="SS-1234-5678" inputMode="text" aria-label="Tracking ID" />
       <button className="primary" type="submit">{t('ui.checkStatus', 'en')}</button>
     </form>
+  )
+}
+
+// The bridge to the counter: the operator scans this and sees the whole form, already checked.
+function Handoff({ id, lang }) {
+  const [src, setSrc] = useState(null)
+  const url = `${window.location.origin}/operator?id=${id}`
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 360 }).then(setSrc).catch(() => {}) }, [url])
+  return (
+    <div className="handoff">
+      {src && <img src={src} alt="QR code for the MeeSeva operator" width="180" height="180" />}
+      <div>
+        <p className="handoff-title">🏢 {t('ui.nextStep', lang)}</p>
+        <p className="handoff-sub">{t('ui.operatorScan', lang)} · {t('ui.noAgent', lang)}</p>
+      </div>
+    </div>
   )
 }

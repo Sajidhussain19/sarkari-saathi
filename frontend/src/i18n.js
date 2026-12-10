@@ -57,6 +57,17 @@ const S = {
     te: 'క్షమించండి, ప్రస్తుతం మీరు ఈ పథకానికి అర్హులుగా కనిపించడం లేదు. వేరే సహాయం కోసం "మొదలు నుండి" నొక్కండి, లేదా పంచాయతీ లేదా CSC కేంద్రంలో అడగండి.',
     en: 'Sorry, you do not seem eligible for this scheme right now. Tap "Start over" for other help, or ask at the panchayat or CSC centre.',
   },
+  consent: {
+    hi: 'बहुत अच्छा, आप इस पेंशन के लिए योग्य लगती हैं। फ़ॉर्म के लिए मैं आपका नाम, आधार और बैंक की जानकारी पूछूँगी। यह जानकारी सिर्फ़ इसी आवेदन के लिए है, सिर्फ़ मी-सेवा या CSC केंद्र के ऑपरेटर को दिखेगी, और तीस दिन बाद मिटा दी जाएगी। आधार का पूरा नंबर हम नहीं रखते। क्या आप सहमत हैं?',
+    te: 'చాలా బాగుంది, మీరు ఈ పింఛనుకు అర్హులుగా కనిపిస్తున్నారు. ఫారం కోసం మీ పేరు, ఆధార్, బ్యాంక్ వివరాలు అడుగుతాను. ఈ వివరాలు ఈ దరఖాస్తుకు మాత్రమే, మీసేవ కేంద్రం ఆపరేటర్‌కు మాత్రమే కనిపిస్తాయి, ముప్పై రోజుల తర్వాత తొలగిస్తాం. పూర్తి ఆధార్ నంబర్ మేము దాచుకోము. మీరు అంగీకరిస్తారా?',
+    en: 'Great, you look eligible. For the form I will ask your name, Aadhaar and bank details. They are used only for this application, shown only to the MeeSeva or CSC operator, and deleted after thirty days. We never keep your full Aadhaar number. Do you agree?',
+  },
+  consentNo: {
+    hi: 'कोई बात नहीं। आप सीधे मी-सेवा या CSC केंद्र जाकर भी आवेदन कर सकती हैं।',
+    te: 'పరవాలేదు. మీరు నేరుగా మీసేవ కేంద్రానికి వెళ్ళి కూడా దరఖాస్తు చేయవచ్చు.',
+    en: 'No problem. You can also apply directly at a MeeSeva or CSC centre.',
+  },
+  firstField: { hi: 'धन्यवाद। अब एक-एक सवाल।', te: 'ధన్యవాదాలు. ఇప్పుడు ఒక్కో ప్రశ్న.', en: 'Thank you. Now, one question at a time.' },
   youSaid: {
     hi: (v) => `आपने कहा: ${v}। क्या यह सही है?`,
     te: (v) => `మీరు చెప్పింది: ${v}. ఇది సరైనదేనా?`,
@@ -92,12 +103,13 @@ const S = {
   },
   submitting: { hi: 'आवेदन जमा हो रहा है…', te: 'దరఖాస్తు సమర్పిస్తున్నాం…', en: 'Submitting your application…' },
   done: {
-    hi: (id) => `बधाई हो! आपका आवेदन तैयार है। आपका ट्रैकिंग नंबर है ${id}। इसे लिख लीजिए या स्क्रीनशॉट ले लीजिए।`,
-    te: (id) => `అభినందనలు! మీ దరఖాస్తు సిద్ధంగా ఉంది. మీ ట్రాకింగ్ నంబర్ ${id}. దీన్ని రాసుకోండి లేదా స్క్రీన్‌షాట్ తీసుకోండి.`,
-    en: (id) => `Congratulations! Your application is ready. Your tracking number is ${id}. Please note it down or take a screenshot.`,
+    hi: (id) => `बधाई हो! आपका आवेदन तैयार है। आपका नंबर है ${id}। यह नंबर और असली कागज़ लेकर नज़दीकी मी-सेवा या CSC केंद्र जाइए। ऑपरेटर QR कोड स्कैन करेंगे और सरकारी पोर्टल पर जमा कर देंगे। किसी एजेंट को पैसे मत दीजिए।`,
+    te: (id) => `అభినందనలు! మీ దరఖాస్తు సిద్ధంగా ఉంది. మీ నంబర్ ${id}. ఈ నంబర్, అసలు పత్రాలతో దగ్గరలోని మీసేవ కేంద్రానికి వెళ్ళండి. ఆపరేటర్ QR కోడ్ స్కాన్ చేసి ప్రభుత్వ పోర్టల్‌లో సమర్పిస్తారు. ఏ ఏజెంట్‌కూ డబ్బు ఇవ్వకండి.`,
+    en: (id) => `Congratulations! Your application is ready. Your number is ${id}. Take it and your original papers to the nearest MeeSeva or CSC centre. The operator scans the QR code and files it on the government portal. Do not pay any agent.`,
   },
   status: {
-    submitted: { hi: 'आपका आवेदन जमा हो गया है और जाँच के लिए भेजा जाएगा।', te: 'మీ దరఖాస్తు సమర్పించబడింది, పరిశీలనకు పంపబడుతుంది.', en: 'Your application is submitted and will be sent for checking.' },
+    prepared: { hi: 'आपका आवेदन तैयार है। इसे लेकर मी-सेवा या CSC केंद्र जाइए।', te: 'మీ దరఖాస్తు సిద్ధంగా ఉంది. దీన్ని మీసేవ కేంద్రానికి తీసుకెళ్ళండి.', en: 'Your application is ready. Take it to a MeeSeva or CSC centre.' },
+    submitted: { hi: 'मी-सेवा केंद्र ने आपका आवेदन सरकारी पोर्टल पर जमा कर दिया है।', te: 'మీసేవ కేంద్రం మీ దరఖాస్తును ప్రభుత్వ పోర్టల్‌లో సమర్పించింది.', en: 'The MeeSeva centre has filed your application on the government portal.' },
     verification: { hi: 'आपके आवेदन की जाँच चल रही है।', te: 'మీ దరఖాస్తు పరిశీలనలో ఉంది.', en: 'Your application is being checked.' },
     approved: { hi: 'खुशखबरी! आपकी पेंशन मंज़ूर हो गई है। पैसा सीधे आपके बैंक खाते में आएगा।', te: 'శుభవార్త! మీ పింఛను మంజూరైంది. డబ్బు నేరుగా మీ బ్యాంక్ ఖాతాలోకి వస్తుంది.', en: 'Good news! Your pension is approved. Money will come straight to your bank account.' },
     rejected: { hi: 'आपका आवेदन वापस आया है।', te: 'మీ దరఖాస్తు తిరిగి వచ్చింది.', en: 'Your application was sent back.' },
@@ -119,6 +131,9 @@ const S = {
     submit: { hi: 'जमा करें', te: 'సమర్పించండి', en: 'Submit' },
     takePhoto: { hi: 'फ़ोटो लें', te: 'ఫోటో తీయండి', en: 'Take photo' },
     retake: { hi: 'दोबारा लें', te: 'మళ్ళీ తీయండి', en: 'Retake' },
+    nextStep: { hi: 'अगला कदम: यह नंबर और असली कागज़ लेकर मी-सेवा / CSC केंद्र जाइए', te: 'తదుపరి: ఈ నంబర్, అసలు పత్రాలతో మీసేవ / CSC కేంద్రానికి వెళ్ళండి', en: 'Next: take this number and your original papers to a MeeSeva / CSC centre' },
+    operatorScan: { hi: 'ऑपरेटर यह QR स्कैन करें', te: 'ఆపరేటర్ ఈ QR స్కాన్ చేయాలి', en: 'Operator scans this QR' },
+    noAgent: { hi: 'किसी एजेंट को पैसे न दें', te: 'ఏజెంట్‌కు డబ్బు ఇవ్వకండి', en: 'Do not pay any agent' },
     downloadPdf: { hi: 'फ़ॉर्म PDF देखें', te: 'ఫారం PDF చూడండి', en: 'View form PDF' },
     shareWhatsApp: { hi: 'व्हाट्सऐप पर भेजें', te: 'వాట్సాప్‌లో పంపండి', en: 'Share on WhatsApp' },
     checkStatus: { hi: 'स्थिति जानें', te: 'స్థితి తెలుసుకోండి', en: 'Check status' },
@@ -127,9 +142,9 @@ const S = {
     ok: { hi: 'ठीक है', te: 'సరే', en: 'OK' },
     resume: { hi: 'पिछला फ़ॉर्म जारी रखें', te: 'పాత ఫారం కొనసాగించండి', en: 'Continue saved form' },
     privacy: {
-      hi: 'आपकी जानकारी जमा करने तक सिर्फ़ इसी फ़ोन पर रहती है।',
-      te: 'సమర్పించే వరకు మీ వివరాలు ఈ ఫోన్‌లోనే ఉంటాయి.',
-      en: 'Your details stay on this phone until you submit.',
+      hi: 'जानकारी सिर्फ़ इसी आवेदन के लिए। आधार के सिर्फ़ आख़िरी 4 अंक रखे जाते हैं।',
+      te: 'వివరాలు ఈ దరఖాస్తుకు మాత్రమే. ఆధార్ చివరి 4 అంకెలు మాత్రమే దాచుకుంటాం.',
+      en: 'Used only for this application. Only the last 4 Aadhaar digits are kept.',
     },
     disclaimer: {
       hi: 'स्वतंत्र प्रोटोटाइप, सरकारी सेवा नहीं',

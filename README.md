@@ -1,19 +1,25 @@
 # सरकारी साथी · Sarkari Saathi
 
-**Fill a government welfare form just by speaking, in Hindi, Telugu or English.**
+**Apply for a welfare pension by talking, in Hindi, Telugu or English, from any phone. Arrive at the MeeSeva counter with a complete, checked application.**
 
-Millions of Indians are entitled to pensions but get stuck at the form: it is long, it is in formal language, and it has to be typed. Sarkari Saathi is a voice assistant that works like a patient helper at the panchayat office. She says what she needs, it asks one simple question at a time, reads every answer back, and produces a correctly filled application with a tracking number.
+Millions of widows and elderly Indians are entitled to a pension but lose it before they reach the counter: wasted trips to learn they are not eligible or are missing a paper, ₹200–1,000 to an agent to fill the form, and rejections weeks later for a wrong IFSC or Aadhaar digit. Sarkari Saathi is a patient helper on the phone. The citizen calls (any basic phone, no app, no reading) or uses a smartphone; Saathi checks eligibility, asks one simple question at a time, reads every answer back, and gives an application number and a document list. At the MeeSeva / CSC centre the operator scans the QR or types the number, sees the whole form already filled and validated, checks the original papers and files it on the official portal. No retyping, no middleman, no wasted trip.
+
+```
+Citizen (any phone, by voice)  ──►  Sarkari Saathi  ──►  application no. + QR + document list
+                                                           │
+MeeSeva / CSC operator  ◄── scans QR, verifies originals ──┘  ──►  files on the official portal  ──►  status back to the citizen
+```
 
 **Live demo:** https://sarkari-saathi-9hiw.onrender.com (free hosting: the first load after a quiet spell can take about a minute)
 
-Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon, Round 2**. Theme: *Public infrastructure and civic services*.
+Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon** (finalist, Round 3). Theme: *Public infrastructure and civic services*.
 
-## For judges: try it in 2 minutes
+## For judges: try it in 3 minutes
 
-1. Open the live demo in **Chrome**: https://sarkari-saathi-9hiw.onrender.com and allow the microphone.
-2. Tap **English** and say: *"My husband passed away, I need a pension."* Answer "yes" to the questions. Use fake details.
-3. To see mistakes being caught: say only part of a mobile number, or Aadhaar **2345 6789 0123** (one digit off: the check digit catches it), then **2345 6789 0124**.
-4. Finish to get a tracking ID and PDF, then open **/admin** to send it back with a reason and see the impact metrics.
+1. **Call Saathi** (no screen needed): open https://sarkari-saathi-9hiw.onrender.com/call in **Chrome**, press the green button, press **3** for English and say *"I need an old-age pension."* Answer by voice or keypad (1 = yes, 2 = no, numbers + #). Ask *"what does that mean?"* at any question; say *"no, it's sixty-two"* to correct an answer.
+2. At the end, tap **Open it as the MeeSeva operator**: the counter view shows the whole form ready to copy into the portal. Tick the original papers, enter any acknowledgement number, **Mark as filed**.
+3. Or use the **smartphone flow** at https://sarkari-saathi-9hiw.onrender.com: tap **English** and say *"My husband passed away, I need a pension."* Try Aadhaar **2345 6789 0123** (one digit off: the checksum catches it), then **2345 6789 0124**. Finish to get the number, the QR for the operator and the PDF.
+4. **/admin** shows the impact metrics (funnel, voice-only completion, phone-call share, mistakes caught).
 
 Prefer Hindi or Telugu? Tap **हिंदी** and say *"मेरे पति नहीं रहे, मुझे पेंशन चाहिए"*, or **తెలుగు** and *"నాకు వృద్ధాప్య పింఛను కావాలి"* (old-age pension).
 
@@ -21,8 +27,9 @@ Prefer Hindi or Telugu? Tap **हिंदी** and say *"मेरे पति
 
 | What | Result |
 |---|---|
-| Understanding layer (numbers in 3 languages, dates, IFSC letters, names, yes/no, intent) | 54 frozen test cases, all passing (`backend/tests`) |
-| Full voice runs with a simulated speaker | 3 of 3 complete: Hindi widow pension, Telugu old-age pension, English scheme switch (`e2e/voice_flow_test.py`) |
+| Automated tests | 69 passing: understanding layer, whole phone calls in Hindi / Telugu / English (voice and keypad only), consent, help, corrections, Aadhaar masking, operator handoff, phone webhook (`backend/tests`) |
+| Full voice runs in a real browser with a simulated speaker | 3 of 3 complete: Hindi widow pension, Telugu old-age pension, English scheme switch with a spoken correction (`e2e/voice_flow_test.py`) |
+| Phone simulator, browser run | complete call: language by keypad, mobile number typed with #, "what does that mean?", application ready for the counter |
 | Mistakes caught in those runs | short mobile number, misheard Aadhaar digit, age below the scheme limit |
 | One spoken answer on the live app (hear → understand → speak back) | median **3.4 s** over 7 runs, measured from a US server to the app in Singapore |
 | Accuracy fix found in testing | the model once turned Telugu "అరవై రెండు" (62) into 72; validated parsing now wins for all numbers |
@@ -50,29 +57,53 @@ docker compose up --build
 | `SARVAM_API_KEY` | Sarvam AI speech-to-text (handles Hinglish and Tenglish) and natural Indian voices | Browser speech recognition and browser voices |
 | `OPENAI_API_KEY` | AI understanding of messy answers, names transliterated to English for the PDF | Offline rule-based parser (Hindi, Telugu, English number words, dates, IFSC letters) |
 | `ADMIN_TOKEN` | Protects `/admin` (open it as `/admin?token=…`) | Officer view is open (fine for a demo) |
+| `OPERATOR_TOKEN` | Access code for the MeeSeva / CSC counter view `/operator` | Counter view is open (fine for a demo; set it for any real pilot) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | A real phone number (see below) and an SMS with the application number | Phone simulator at `/call` only |
+| `RETENTION_DAYS` | How long applications are kept (default 30) | 30 days |
 
 Every paid call has a per-IP rate limit and a daily cap (`RATE_LIMIT_PER_MIN`, `PROVIDER_DAILY_CAP`). If a provider is missing, slow, over the cap or down, the app silently falls back to the free path. The demo never breaks.
 
-## The hero flow (what to try)
+### A real phone number
+
+The phone line runs the same engine as `/call`. With a Twilio number (or any provider that accepts TwiML-style webhooks):
+
+1. Set `SARVAM_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` and `PUBLIC_URL` (for example `https://sarkari-saathi-9hiw.onrender.com`).
+2. In the number's voice settings, set **A call comes in** → Webhook → `POST {PUBLIC_URL}/api/call/twilio/voice`.
+3. Call it. Saathi speaks with Sarvam's Indian voices; keys are read with `<Gather>`, speech is recorded after a beep and transcribed with Sarvam. At the end the caller gets the number by SMS.
+
+For India, a local number on Exotel, Plivo or Knowlarity is the production choice (Indian numbers need business KYC); the webhook shape is the same.
+
+## The two channels
+
+**Phone call (`/call`, or a real number).** Language by voice or key 1/2/3 → what you need → three yes/no eligibility questions → consent → each field asked and read back → document list → application number read out twice (and sent by SMS on a real line). Keys work everywhere: 1 yes, 2 no, numbers + #, 0 hear again, * back.
+
+**Smartphone (`/`).** The same conversation with a live form on screen, document photos and a QR code for the counter.
+
+**At the counter (`/operator`).** Scan the QR or type the number → every field ready to copy (names also in English spelling) → tick the original documents → file on the official portal → record its acknowledgement number. The citizen's status check then says it was filed.
+
+## The smartphone flow in detail
 
 Two schemes work end to end: **widow pension** and **old-age pension**.
 
 1. Pick **हिंदी**, **తెలుగు** or **English**.
 2. Say *"Mere pati nahi rahe, mujhe pension chahiye"* (or *"నాకు వృద్ధాప్య పింఛను కావాలి"* for the old-age pension).
 3. Answer three yes/no eligibility questions. Not eligible for the widow pension? If she is 60 or older, the app offers the old-age pension instead.
-4. Answer 10 form questions by voice. Each answer is **read back** and confirmed. Numbers are read digit by digit in groups.
-5. Photograph 3 documents (or say "next").
-6. Hear the whole form read back. Say "okay" to submit, or say what to change ("naam galat hai").
-7. Get a **tracking ID** and a **PDF** of the filled form (Aadhaar and account numbers masked).
-8. Share the tracking number on **WhatsApp** in one tap (the link opens the status check).
-9. In `/admin`, approve it or send it back with a reason, then tap **Check status**: she hears the result and the reason in her language.
-10. `/admin` also shows **live impact metrics**: started → submitted funnel, share finished by voice alone, median time to apply, answers right first time, and which mistakes were caught. Only anonymous session events are recorded, never names or numbers.
+4. Agree to share the details (what is collected, who sees it, deleted after 30 days, full Aadhaar never kept).
+5. Answer 10 form questions by voice. Ask "IFSC kya hai?" / "ఆధార్ అంటే ఏమిటి?" / "what does that mean?" for a plain explanation. Each answer is **read back** and confirmed. Numbers are read digit by digit in groups.
+6. Photograph 3 documents (or say "next").
+7. Hear the whole form read back. Say "okay" to finish, or say what to change ("naam galat hai").
+8. Get an **application number**, a **QR code for the operator** and a **PDF** (with the same QR).
+9. Share the number on **WhatsApp** in one tap (the link opens the status check).
+10. The MeeSeva operator files it; in `/admin` the department can approve it or send it back with a reason. **Check status** reads the result aloud in her language.
+11. `/admin` also shows **live impact metrics**: started → submitted funnel, share finished by voice alone, median time to apply, answers right first time, and which mistakes were caught. Only anonymous session events are recorded, never names or numbers.
 
 ### When things go wrong (built in)
 
 | Problem | What the app does |
 |---|---|
-| Misheard name, number or date | Reads it back and waits for "haan". "Nahi" asks again. Any other reply is treated as a corrected answer. |
+| Misheard name, number or date | Reads it back and waits for "haan". "Nahi" asks again; "nahi, baasath" takes the correction straight away. Any other reply is treated as a corrected answer. |
+| She doesn't know what a question means | "IFSC kya hai?", "ఆధార్ అంటే ఏమిటి?", "what does that mean?" → a plain explanation of where to find it, then the question again |
+| No smartphone, can't read | Call from any phone: voice or keypad for every answer, nothing on a screen |
 | Invalid number | Validates Aadhaar (12 digits, cannot start with 0/1), mobile (10 digits, starts 6 to 9), IFSC (`AAAA0XXXXXX`), account (9 to 18 digits) and explains the format in her language |
 | One Aadhaar digit misheard | Checks the Aadhaar **Verhoeff checksum**, so a single wrong or swapped digit is caught before submission |
 | AI guesses a number wrong | For numbers, dates and codes the deterministic, validated parser wins; the AI is only a fallback (it once turned Telugu "అరవై రెండు", 62, into 72) |
@@ -86,22 +117,26 @@ Two schemes work end to end: **widow pension** and **old-age pension**.
 ## Architecture
 
 ```
-Browser (React, mobile-first, installable)
-  ├─ voice.js   speak(): Sarvam TTS → browser voice      listen(): Sarvam STT (VAD) → browser recogniser
-  ├─ App.jsx    conversation state machine: intent → eligibility → fields (ask/confirm) → documents → review → submit
-  └─ /admin     officer view
-        │  JSON
-FastAPI (Python)
-  ├─ /api/understand   intent · yes/no · field extraction   (rules first, LLM when available, same validators for both)
-  ├─ /api/stt, /api/tts  Sarvam proxy (keys stay on the server, rate-limited, capped)
-  ├─ /api/applications   validate → store (SQLite) → tracking ID → status
-  └─ /api/applications/{id}/pdf   WeasyPrint + Noto fonts (correct Hindi/Telugu shaping)
+Any phone ──► phone line (TwiML webhook) ─┐            Browser (React, mobile-first)
+                                          │              ├─ /        smartphone flow (voice + live form + QR)
+                                          │              ├─ /call    phone simulator (same engine as the phone line)
+                                          │              ├─ /operator MeeSeva / CSC counter
+                                          │              └─ /admin   department view + impact metrics
+FastAPI (Python)  ◄───────────────────────┴──────────────────┘
+  ├─ call.py        phone conversation engine (text in/out; voice + keypad; consent; help; corrections)
+  ├─ telephony.py   /api/call/twilio/*: Sarvam TTS → <Play>, <Gather> keys, <Record> → Sarvam STT, SMS
+  ├─ nlu.py         /api/understand: rules first, LLM fallback, same validators for both
+  ├─ /api/stt, /api/tts       Sarvam proxy (keys stay on the server, rate-limited, capped)
+  ├─ /api/applications        validate → consent → store (SQLite, Aadhaar last 4 only, 30-day retention)
+  ├─ /api/operator/*          open by number/QR, documents, mark filed with portal reference, send back
+  └─ /api/applications/{id}/pdf  WeasyPrint + Noto fonts, QR for the operator
 ```
 
 - `backend/app/extract.py`: offline understanding (number words, dates, IFSC letters, fillers, yes/no, commands)
 - `backend/app/providers.py`: Sarvam and OpenAI clients, all fail-safe
 - `backend/app/schemes.py`: schemes, eligibility questions, form fields and documents in 3 languages (old-age pension was added as pure config)
-- `backend/tests/`: frozen test set (52 cases) for the understanding layer
+- `backend/app/call.py`, `call_text.py`, `telephony.py`: the phone-call channel
+- `backend/tests/`: 69 tests (understanding layer, whole calls, operator handoff, webhook)
 - `e2e/voice_flow_test.py`: full voice runs with a simulated speaker (Hindi widow pension, Telugu old-age pension, English scheme switch)
 
 Run the tests without Docker:
@@ -112,7 +147,9 @@ cd backend && pip install -r requirements.txt pytest && python -m pytest -q
 
 ## Honest limits
 
-- The government portal submission is **mocked**: the prototype produces a ready-to-file PDF and a local tracking ID. Real state portals (for example the NSAP / state SSPs) need a partnership or a CSC operator to file.
+- Sarkari Saathi **does not file on government portals itself**, by design: the MeeSeva / CSC operator files it and records the portal's acknowledgement number. Direct integration (DigiLocker for documents, API Setu or state APIs for status) needs partner approval and is the next step, not built.
+- The real phone line is built and tested against the webhook format, but needs a provider account and number to go live; the finale demo uses the `/call` simulator, which runs the same engine.
+- Data protection: consent, last-4 Aadhaar and 30-day retention are in place; a real pilot also needs hosting in an Indian region, operator logins and a legal review under the DPDP Act and Aadhaar rules.
 - Eligibility rules differ by state (age bands, income limits). The questions are config, not code.
 - Ration card, PM-Kisan and Ayushman Bharat are recognised but not built yet ("coming soon").
 - Telugu speech output in demo mode depends on a Telugu voice being installed on the device. With a Sarvam key it always works.

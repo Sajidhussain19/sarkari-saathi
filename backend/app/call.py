@@ -1,0 +1,308 @@
+"""Phone-call channel: the whole application by voice on any phone, no screen needed.
+
+A small state machine, one caller turn at a time. Text in, text out, so the same
+engine drives a real phone line (Twilio-compatible webhook in telephony.py) and
+the in-browser phone simulator. Every answer also works from the keypad:
+1 = yes, 2 = no, digits + # for numbers, 0 = hear again, * = go back.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import secrets
+import time
+
+from . import extract, nlu, store
+from .call_text import ERRORS, MENU, spoken, spoken_id, t
+from .schemes import FIELD_BY_ID, FLOWS, SCHEMES, scheme_docs
+
+log = logging.getLogger("saathi.call")
+
+SESSIONS: dict[str, dict] = {}
+TTL = 2 * 3600
+MAX_SILENCE = 3
+NUMERIC = ("phone", "aadhaar", "account", "age")
+_TE = re.compile(r"[ఀ-౿]")
+_DEVA = re.compile(r"[ऀ-ॿ]")
+
+
+def _cleanup():
+    now = time.time()
+    for k in [k for k, v in SESSIONS.items() if now - v["touched"] > TTL]:
+        SESSIONS.pop(k, None)
+
+
+def _event(s, etype, **kw):
+    try:
+        store.add_event(s["id"], etype, s["lang"], s["scheme"], kw.get("field"), kw.get("detail"), kw.get("ms"))
+    except Exception:  # metrics must never break a call
+        pass
+
+
+def start(channel: str = "sim", caller: str | None = None, key: str | None = None) -> dict:
+    _cleanup()
+    sid = key or ("C" + secrets.token_hex(8))
+    s = {
+        "id": sid, "channel": channel, "caller": caller, "lang": None, "phase": "lang", "scheme": None,
+        "elig": 0, "field": 0, "sub": "ask", "pending": None, "data": {}, "silence": 0, "failures": 0,
+        "started": time.time(), "touched": time.time(), "app_id": None, "last": MENU, "log": [],
+    }
+    SESSIONS[sid] = s
+    return _reply(s, MENU)
+
+
+def get(sid: str) -> dict | None:
+    return SESSIONS.get(sid)
+
+
+# ------------------------------------------------------------------ helpers
+def _flow(s):
+    return FLOWS[s["scheme"]]
+
+
+def _fields(s):
+    return [FIELD_BY_ID[i] for i in _flow(s)["fields"]]
+
+
+def _expect(s) -> str:
+    p = s["phase"]
+    if p == "lang":
+        return "lang"
+    if p in ("confirmScheme", "elig", "offerOldAge", "consent") or (p == "field" and s["sub"] == "confirm"):
+        return "yesno"
+    if p == "field" and _fields(s)[s["field"]]["type"] in NUMERIC:
+        return "number"
+    return "speech"
+
+
+def _question(s) -> str:
+    """The current question, with the keypad hint that fits it."""
+    L, p = s["lang"], s["phase"]
+    if p == "lang":
+        return MENU
+    if p == "intent":
+        return t("intentUnknown", L) if s["failures"] else t("welcome", L)
+    if p == "confirmScheme":
+        return f'{t("confirmScheme", L, s=SCHEMES[s["scheme"]]["name"][L])} {t("yesKeys", L)}'
+    if p == "elig":
+        return f'{_flow(s)["eligibility"][s["elig"]]["q"][L]} {t("yesKeys", L) if s["elig"] == 0 else ""}'.strip()
+    if p == "offerOldAge":
+        return t("offerOldAge", L)
+    if p == "consent":
+        return f'{t("consent", L)} {t("yesKeys", L)}'
+    if p == "field":
+        f = _fields(s)[s["field"]]
+        if s["sub"] == "confirm":
+            return t("youSaid", L, v=spoken(f["type"], s["pending"]["value"], L))
+        hint = t("numKeys", L) if f["type"] in NUMERIC else ""
+        return f'{f["q"][L]} {hint}'.strip()
+    return ""
+
+
+def _reply(s, say: str, end: bool = False) -> dict:
+    s["last"] = say
+    s["touched"] = time.time()
+    s["log"].append({"who": "saathi", "text": say})
+    out = {
+        "session": s["id"], "say": say, "lang": s["lang"] or "hi", "expect": "none" if end else _expect(s),
+        "end": end, "phase": s["phase"], "app_id": s["app_id"],
+    }
+    if s["phase"] == "field" and not end:
+        f = _fields(s)[s["field"]]
+        out["field"] = {"id": f["id"], "label": f["label"].get(s["lang"] or "en"), "sub": s["sub"],
+                        "index": s["field"], "total": len(_fields(s))}
+    return out
+
+
+def _go(s, preface: str = "", **patch) -> dict:
+    s.update(patch)
+    s["failures"] = 0 if "failures" not in patch else patch["failures"]
+    q = _question(s)
+    return _reply(s, f"{preface} {q}".strip())
+
+
+def _pick_lang(text: str, digits: str) -> str | None:
+    if digits[:1] in ("1", "2", "3"):
+        return {"1": "hi", "2": "te", "3": "en"}[digits[:1]]
+    low = text.lower()
+    if "telugu" in low or "తెలుగు" in text or _TE.search(text):
+        return "te"
+    if "hindi" in low or "हिंदी" in text or "हिन्दी" in text or _DEVA.search(text):
+        return "hi"
+    if "english" in low or "इंग्लिश" in text or "ఇంగ్లీష్" in text:
+        return "en"
+    nums = extract.digits_from_speech(text)
+    if nums[:1] in ("1", "2", "3"):
+        return {"1": "hi", "2": "te", "3": "en"}[nums[:1]]
+    return None
+
+
+def _yes_no(text: str, digits: str) -> bool | None:
+    if digits[:1] == "1":
+        return True
+    if digits[:1] == "2":
+        return False
+    return extract.parse_yes_no(text)
+
+
+def _back(s) -> dict:
+    p = s["phase"]
+    if p == "field" and s["sub"] == "confirm":
+        return _go(s, sub="ask", pending=None)
+    if p == "field" and s["field"] > 0:
+        return _go(s, field=s["field"] - 1, sub="ask", pending=None)
+    if p == "field":
+        return _go(s, phase="consent")
+    if p == "consent":
+        return _go(s, phase="elig", elig=len(_flow(s)["eligibility"]) - 1)
+    if p == "elig" and s["elig"] > 0:
+        return _go(s, elig=s["elig"] - 1)
+    if p in ("elig", "confirmScheme", "offerOldAge"):
+        return _go(s, phase="intent", scheme=None)
+    return _reply(s, s["last"])
+
+
+# ------------------------------------------------------------------ the turn
+async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = True) -> dict:
+    s = SESSIONS.get(sid)
+    if not s:
+        return {"session": sid, "say": t("error", "hi"), "lang": "hi", "expect": "none", "end": True, "phase": "gone"}
+    text = extract.normalize(text or "")
+    digits = re.sub(r"[^0-9*#]", "", digits or "")
+    if text or digits:
+        s["log"].append({"who": "caller", "text": text or f"[keys {digits}]"})
+    L = s["lang"]
+
+    # Keypad commands work everywhere: 0 (or 0#) = hear again, * = go back.
+    if digits.startswith("*"):
+        return _back(s)
+    digits = digits.rstrip("#")
+    if digits == "0" and s["phase"] != "lang":
+        return _reply(s, s["last"])
+
+    # Silence: ask again, then end the call politely.
+    if not text and not digits:
+        s["silence"] += 1
+        if s["silence"] >= MAX_SILENCE:
+            return _reply(s, t("goodbyeSilent", L or "hi") if L else MENU, end=bool(L))
+        return _reply(s, f'{t("notHeard", L) if L else ""} {_question(s)}'.strip())
+    s["silence"] = 0
+
+    if s["phase"] == "lang":
+        lang = _pick_lang(text, digits)
+        if not lang:
+            return _reply(s, MENU)
+        s["lang"] = lang
+        _event(s, "start")
+        return _go(s, phase="intent")
+
+    cmd = extract.detect_command(text) if text else None
+    if cmd == "repeat":
+        return _reply(s, s["last"])
+    if cmd == "back":
+        return _back(s)
+
+    p = s["phase"]
+    if p == "intent":
+        if cmd == "help":
+            return _reply(s, t("intentUnknown", L))
+        res = await nlu.understand("intent", text, allow_llm=allow_llm)
+        if not res.get("scheme"):
+            s["failures"] += 1
+            return _reply(s, t("intentUnknown", L))
+        if res["scheme"] not in FLOWS:
+            return _reply(s, t("comingSoon", L, s=SCHEMES[res["scheme"]]["name"][L]))
+        return _go(s, phase="confirmScheme", scheme=res["scheme"])
+
+    if p == "field" and s["sub"] == "ask":
+        return await _field_answer(s, text, digits, cmd, allow_llm)
+
+    if p == "field" and s["sub"] == "confirm":
+        ans = _yes_no(text, digits)
+        f = _fields(s)[s["field"]]
+        if ans is True:
+            s["data"][f["id"]] = s["pending"]
+            _event(s, "field_ok", field=f["id"])
+            if s["field"] + 1 < len(_fields(s)):
+                return _go(s, field=s["field"] + 1, sub="ask", pending=None)
+            return await _finish(s, allow_llm)
+        if ans is False and text and extract.is_correction(text):
+            s["sub"] = "ask"  # "no, it is sixty two" -> take the new answer straight away
+            return await _field_answer(s, text, "", None, allow_llm)
+        if ans is False:
+            return _go(s, t("askAgain", L), sub="ask", pending=None)
+        # Neither yes nor no: treat it as a corrected answer.
+        s["sub"] = "ask"
+        return await _field_answer(s, text, digits, cmd, allow_llm)
+
+    # yes / no phases
+    ans = _yes_no(text, digits)
+    if cmd == "help" or ans is None:
+        return _reply(s, f'{t("sayYesNo", L)} {_question(s)}')
+    if p == "confirmScheme":
+        if ans:
+            _event(s, "scheme")
+            return _go(s, t("eligIntro", L), phase="elig", elig=0)
+        return _go(s, phase="intent", scheme=None)
+    if p == "elig":
+        q = _flow(s)["eligibility"][s["elig"]]
+        if not ans:
+            _event(s, "ineligible", detail=q["id"])
+            if s["scheme"] == "widow_pension":
+                return _go(s, q["fail"][L], phase="offerOldAge")
+            return _reply(s, f'{q["fail"][L]} {t("eligFail", L)}', end=True)
+        if s["elig"] + 1 < len(_flow(s)["eligibility"]):
+            return _go(s, elig=s["elig"] + 1)
+        _event(s, "eligible")
+        return _go(s, phase="consent")
+    if p == "offerOldAge":
+        if ans:
+            _event(s, "scheme")
+            return _go(s, t("eligIntro", L), phase="elig", scheme="old_age_pension", elig=0)
+        return _reply(s, t("eligFail", L), end=True)
+    if p == "consent":
+        if ans:
+            s["consent_at"] = time.time()
+            return _go(s, t("firstField", L), phase="field", field=0, sub="ask")
+        return _reply(s, t("consentNo", L), end=True)
+    return _reply(s, s["last"])
+
+
+async def _field_answer(s, text: str, digits: str, cmd: str | None, allow_llm: bool) -> dict:
+    L = s["lang"]
+    f = _fields(s)[s["field"]]
+    if cmd == "help":
+        _event(s, "help", field=f["id"])
+        return _reply(s, f'{f["help"][L]} {_question(s)}')
+    said = digits if digits else text
+    res = await nlu.understand("field", said, f["id"], allow_llm=allow_llm)
+    r = res["field"]
+    err = r["error"]
+    if not err and f["type"] == "age" and int(r["value"]) < _flow(s)["min_age"]:
+        err = "below_min_age"
+    if err:
+        _event(s, "field_error", field=f["id"], detail=err)
+        s["failures"] += 1
+        hint = f' {t("numKeys", L)}' if f["type"] in NUMERIC and s["failures"] >= 2 else ""
+        return _reply(s, f'{ERRORS.get(err, ERRORS["empty"])[L]}{hint}')
+    s["sub"] = "confirm"
+    s["pending"] = {"value": r["value"], "value_en": r.get("value_en")}
+    return _reply(s, _question(s))
+
+
+async def _finish(s, allow_llm: bool = True) -> dict:
+    L = s["lang"]
+    docs = ", ".join(d["label"][L] for d in scheme_docs(s["scheme"]))
+    if allow_llm:
+        s["data"] = await nlu.add_english_spellings(s["data"], {f["id"]: f["type"] for f in _fields(s)})
+    app_id = store.create(L, s["scheme"], s["data"], [], channel="phone", consent=bool(s.get("consent_at")))
+    s["app_id"] = app_id
+    _event(s, "submitted", ms=int((time.time() - s["started"]) * 1000))
+    sms_ok = False
+    if s.get("caller") and s["channel"] == "twilio":
+        from . import telephony  # optional; only for a real phone line
+        sms_ok = telephony.send_sms(s["caller"], t("sms", L, scheme=SCHEMES[s["scheme"]]["name"][L], id=app_id))
+    s["phase"] = "done"
+    log.info("call %s finished app=%s channel=%s", s["id"], app_id, s["channel"])
+    say = f'{t("docs", L, list=docs)} {t("done", L, id=spoken_id(app_id), sms=t("smsSent", L) if sms_ok else "")}'
+    return _reply(s, say, end=True)
