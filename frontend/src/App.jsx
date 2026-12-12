@@ -386,6 +386,7 @@ function Saathi() {
         <header className="top"><Logo /></header>
         <main className="lang-screen">
           <h1 className="hero">बोलिए, फ़ॉर्म हम भरेंगे<span>మాట్లాడండి, ఫారం మేం నింపుతాం · Speak, we fill the form</span></h1>
+          <p className="hero-sub">For everyone who cannot read, see, hear or type: fill a government application by phone call, at the office kiosk, or here, and it goes straight to the officer's desk.</p>
           {saved && <button className="resume" onClick={resume}>↻ {t('ui.resume', saved.lang)}</button>}
           <div className="lang-grid">
             {LANGS.map((l) => (

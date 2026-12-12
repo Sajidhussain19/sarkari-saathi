@@ -1,52 +1,50 @@
 # Sarkari Saathi · Finale playbook (13 Dec, Scaler campus)
 
-## The 60-second opening (Sajid speaks, Vishnu holds the phone)
+**One line:** Fill any government application by talking. For everyone who cannot read, see, hear or type. By phone call from home, or at a talking kiosk in the office, and it goes straight to the officer's desk.
 
-> "Lakshmamma is 64, a widow in Nalgonda. She has a keypad phone and can't read. The pension exists. She loses it before the counter: a bus ride to hear she's missing a paper, ₹500 to an agent to fill a form, a rejection weeks later because one IFSC letter was wrong.
->
-> Sarkari Saathi fixes everything before the counter. She **calls**, any phone, no app, and talks in Telugu. Watch."
->
-> *(Vishnu starts the call on /call, presses 2 for Telugu, says "నాకు వృద్ధాప్య పింఛను కావాలి". Let the judges hear 2 or 3 turns: Saathi asks, she answers, Saathi reads it back.)*
->
-> "She finishes at home, gets a number and the exact papers to carry. At MeeSeva, the operator scans this QR, and the whole form is already filled and checked. Aadhaar checksum verified, consent recorded, only the last 4 Aadhaar digits stored. The operator files on the existing portal. One visit, no agent, no retyping.
->
-> We don't replace the government system or the operator. We remove the wasted trips, the middleman and the rejections. Our ask: a pilot with one MeeSeva centre and a Telugu phone number."
+## The 60-second opening
 
-## 3-minute live demo (in this order)
+> "Go to any MeeSeva or bank. You'll see the same queue: people waiting for someone educated to fill their form. About 24 crore adults in India can't read, and over 3 crore are blind or have serious vision loss. Every government service assumes they can read and write. So they pay agents, give strangers their Aadhaar number, and come back again and again.
+>
+> Sarkari Saathi lets them do it themselves, just by talking. From home on any phone, or at a talking kiosk right there in the office queue: every question is spoken in the headphones **and** shown in large text, and they answer by voice, touch or keypad. So it works if you can't read, can't see, can't hear or can't speak. When they finish, the application lands on the officer's desk. The officer verifies the originals in person and files it.
+>
+> Let me show you."
 
-1. **Phone call** (`/call`, Telugu or English): language by key, scheme by voice, 1 yes / 2 no, one "what does that mean?", one correction ("no, it's sixty-eight"), mobile number typed with #. *To keep it short, skip to the end after 3 or 4 fields if judges are rushed: show the transcript toggle instead.*
-2. **Counter view**: tap "Open it as the MeeSeva operator". Show copy buttons, English spellings, last-4 Aadhaar note, documents checklist → enter an acknowledgement number → Mark as filed.
-3. **Status**: on the home page, check the number: "The MeeSeva centre has filed your application on the government portal."
-4. **Smartphone flow** only if asked: show the QR on the done screen and the PDF with the same QR.
-5. **/admin** metrics: started → finished, finished by voice alone, prepared by phone call, mistakes caught.
+## Live demo (3 minutes, in this order)
 
-Have one **pre-made application** ready (made the night before on the live site) so step 2 works even if the call has a problem. Write its number on paper.
+1. **Kiosk** (`/kiosk`, 75 sec). Vishnu wears the headset. Tap **తెలుగు** or **English**, say *"I am blind, I need a pension"* → Disability Pension. Answer 2 questions by voice, then **tap Yes/No** and **use the keypad** for one number ("this is how a deaf or speech-impaired person does it"). Tap **What does it mean?** once. Point at "Your answers" filling up and the Aadhaar shown as XXXX XXXX 2346. If time is short, show the token screen from a session done just before.
+2. **Phone call** (`/call`, 45 sec). "Same conversation on any keypad phone, no screen at all." Press 2 for Telugu, say *"నాకు వృద్ధాప్య పింఛను కావాలి"*, answer 2 turns, show the transcript toggle.
+3. **Officer's desk** (`/operator`, 45 sec). "Every finished application appears here, live." Open the kiosk one: copy buttons, English spelling of names, documents checklist → enter any acknowledgement number → Mark as filed.
+4. **Status** (15 sec). On the home page, check the token: "filed on the government portal".
+
+**Before judging:** finish one kiosk session and one phone call on the live site, so the desk inbox already has applications even if something fails live. Write both token numbers on paper.
 
 ## Hard questions, short answers
 
 | Question | Answer |
 |---|---|
-| Why not just go to MeeSeva directly? | They still can. Saathi stops the wasted first trip (not eligible, missing paper), the agent fee and the rejections for typos. The operator's work drops to scan, verify, file. |
-| Doesn't the operator do double work? | No retyping: the operator scans and copies validated values. Today they type every field while asking the citizen questions. |
-| Widows don't have smartphones. | That's why the main channel is a phone call: any keypad phone, voice or keys for every answer, number by SMS. A family member's phone or an ASHA worker's phone also works. |
-| Google can tell eligibility. | Only for people who can read and search. Google gives general rules; Saathi tells *you* in Telugu, lists *your* documents, and prepares the application. |
-| Will the government let you plug into their portal? | We don't plug in. The operator files on the existing portal, as today. Later, official APIs with approval: DigiLocker for documents, API Setu or state APIs for status. |
-| Data privacy? Aadhaar? | Spoken consent first. Only the last 4 Aadhaar digits are stored; the operator types the full number from the original card. Deleted after 30 days. Operator access code. Pilot adds Indian hosting and a legal review under DPDP and Aadhaar rules. |
-| Who pays? | State welfare department per complete application (fewer rejections, less re-verification), MeeSeva / CSC operators (more people per hour), NGO / CSR enrolment drives. The citizen never pays. |
-| What does a call cost? | A call is about 5 to 8 minutes; cost is the phone provider's per-minute rate plus speech APIs, a few rupees per application. *(Don't quote an exact figure; we haven't measured it on a live line.)* |
-| Is the phone number live? | The phone line is built against the standard webhook format and tested; going live needs a provider account and an Indian number (business KYC). The in-browser phone runs the same engine. |
-| Have real users tested it? | Be honest. If you did tests this week, say how many and what broke. If not: "Not yet. That's the first step of the pilot; we measure voice-only completion and first-visit filing." |
-| Accuracy? | Read-back on every field, Aadhaar checksum, validated parsing wins over the AI for numbers (we caught the model turning Telugu 62 into 72). 69 automated tests. |
-| Why will this scale? | A new scheme is configuration, not code. Same engine for phone and smartphone. Distribution through existing MeeSeva / CSC networks and ASHA / SHG volunteers. |
-| Competition? | Portals and CSCs exist; what's missing is a voice-first front door for people who can't read, handing a clean application to the existing counter. |
+| Isn't the scope too broad? | The users are broad (can't read, see, hear or type); the product is one engine. Each new form is a configuration file. Three pensions work end to end today; ration card and certificates are next. |
+| How does a blind person use it? | Phone call or kiosk headphones: everything is spoken, every answer read back, voice or keypad (the 5 key has a raised dot on most phones). |
+| A deaf person? | Kiosk: every question in large text, a visible "listening / speaking" sign, answers by touch, keypad or typing. |
+| Someone who can't speak? | Big Yes/No buttons and the keypad. For names, typing or a helper. |
+| Why check eligibility at all? | It's a 3-question quick check so nobody makes a wasted trip. Real verification is always in person at the office. |
+| Will government let you plug into their portal? | We don't. The officer files on the existing portal, as today. Later, with approval: DigiLocker for documents, state APIs for status. |
+| Doesn't the officer do double work? | No retyping: the application arrives filled and checked in their inbox. They verify originals and copy into the portal. |
+| Privacy at a shared kiosk? | Spoken consent first. The full Aadhaar number is never shown or stored (last 4 digits); the officer types it from the original card. The screen clears itself after each person. Data deleted after 30 days. |
+| ATMs or banking? | We fill bank forms; the bank does the rest. Moving money needs a bank partner, and nobody should ever speak a PIN aloud. Not in scope. |
+| Who pays? | State welfare departments per complete application, MeeSeva / CSC centres (faster queues), disability and NGO programmes. The citizen never pays. |
+| What does a kiosk cost? | A basic tablet or PC, a headset and a stand per office; the software is the same web app. *(Don't quote a total; we haven't priced a deployment.)* |
+| Is the phone number live? | Built against the standard telephony webhook and tested; going live needs a provider account and an Indian number (business KYC). `/call` runs the same engine. |
+| Real users? | Be honest. If you tested this week, say how many and what broke. If not: "Not yet. Our pilot starts with a disability organisation and one MeeSeva centre." |
+| Accuracy? | Every answer read back; Aadhaar check digit; our rules win over the AI for numbers (we caught the model turning Telugu 62 into 72). 73 automated tests. |
+| Competition? | Portals and CSCs exist, but they assume you can read and type. What's missing is a voice-and-touch front door that hands a clean application to the existing counter. |
 
 ## Demo-day checklist
 
-- [ ] Headset or earphones **with mic** (the FAQ says the venue is noisy). Test it on the laptop the night before.
-- [ ] Chrome, microphone allowed for the site. Phone **hotspot** ready in case the venue Wi-Fi is slow.
-- [ ] Open https://sarkari-saathi-9hiw.onrender.com 10 minutes before judging, so the free server is awake. Open `/call`, `/operator` and `/admin` in tabs.
-- [ ] One pre-made application number written on paper (see above).
-- [ ] Backup: the demo video (https://youtu.be/gO2XiFxe9H8) downloaded to the laptop.
-- [ ] Local backup server: `docker compose up --build` on the laptop with the `.env` file (runs at http://localhost:8000; Sarvam and OpenAI still need internet; without it the app uses browser speech, which also needs Chrome online).
-- [ ] Laptop charger, extension cord, government photo ID, the RSVP confirmation email and finale ticket on the phone.
-- [ ] If judges change the rules for Round 3, keep the core demo: the phone call → counter in under 3 minutes.
+- [ ] **Headset with a mic** for the kiosk demo (the venue is noisy). Test on the laptop first.
+- [ ] Chrome, microphone allowed for the site; phone **hotspot** ready.
+- [ ] Open https://sarkari-saathi-9hiw.onrender.com 10 minutes before judging so the free server is awake; open `/kiosk`, `/call`, `/operator` in tabs.
+- [ ] One finished kiosk session and one phone call already on the desk inbox; tokens on paper.
+- [ ] Backup: demo video downloaded (https://youtu.be/gO2XiFxe9H8). Note: it shows the older smartphone flow; say so if you play it.
+- [ ] Laptop charger, extension cord, government photo ID, RSVP confirmation and finale ticket.
+- [ ] If the jury asks for Round 3 changes, keep the core demo: kiosk → desk in under 2 minutes.

@@ -1,14 +1,24 @@
 # सरकारी साथी · Sarkari Saathi
 
-**Apply for a welfare pension by talking, in Hindi, Telugu or English, from any phone. Arrive at the MeeSeva counter with a complete, checked application.**
+**Fill any government application by talking. For everyone who cannot read, see, hear or type.**
 
-Millions of widows and elderly Indians are entitled to a pension but lose it before they reach the counter: wasted trips to learn they are not eligible or are missing a paper, ₹200–1,000 to an agent to fill the form, and rejections weeks later for a wrong IFSC or Aadhaar digit. Sarkari Saathi is a patient helper on the phone. The citizen calls (any basic phone, no app, no reading) or uses a smartphone; Saathi checks eligibility, asks one simple question at a time, reads every answer back, and gives an application number and a document list. At the MeeSeva / CSC centre the operator scans the QR or types the number, sees the whole form already filled and validated, checks the original papers and files it on the official portal. No retyping, no middleman, no wasted trip.
+Every government office has the same queue: people waiting for someone educated to fill their form. About 24 crore adults in India cannot read (Census 2011) and over 3 crore are blind or have serious vision loss (national survey 2015-19). They pay agents, tell strangers their Aadhaar number, and come back again and again.
+
+Sarkari Saathi lets them apply on their own, in Telugu, Hindi or English:
+
+- **📞 Phone call from home.** Any phone, no app, no screen. Voice or keypad for every answer.
+- **🎧 Talking kiosk at the office.** A screen with headphones in the queue. Every question is spoken *and* shown in large text; answer by voice, touch, keypad or typing. Works for people who cannot read, see, hear or speak.
+- **📱 Smartphone.** The same conversation with document photos, a QR code and a PDF.
+
+Every finished application lands in the **officer's desk inbox** (MeeSeva / CSC). The officer verifies the original papers in person, files it on the official portal and records the acknowledgement; the citizen's status check then says it was filed. Saathi prepares, the office verifies.
 
 ```
-Citizen (any phone, by voice)  ──►  Sarkari Saathi  ──►  application no. + QR + document list
-                                                           │
-MeeSeva / CSC operator  ◄── scans QR, verifies originals ──┘  ──►  files on the official portal  ──►  status back to the citizen
+Phone call ─┐
+Kiosk ──────┼──►  one conversation engine  ──►  officer's desk inbox  ──►  verified in person, filed on the portal
+Smartphone ─┘     (voice · keypad · touch)                                   └─► status back to the citizen
 ```
+
+Working today: **widow, old-age and disability pensions**. Each new form is configuration, not code.
 
 **Live demo:** https://sarkari-saathi-9hiw.onrender.com (free hosting: the first load after a quiet spell can take about a minute)
 
@@ -16,6 +26,7 @@ Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon** (finalist
 
 ## For judges: try it in 3 minutes
 
+0. **Talking kiosk:** open https://sarkari-saathi-9hiw.onrender.com/kiosk, tap a language, say *"I am blind, I need a pension"*, then answer by voice or by tapping Yes/No and the keypad. The token appears at the end, and the application shows up at once in **/operator**.
 1. **Call Saathi** (no screen needed): open https://sarkari-saathi-9hiw.onrender.com/call in **Chrome**, press the green button, press **3** for English and say *"I need an old-age pension."* Answer by voice or keypad (1 = yes, 2 = no, numbers + #). Ask *"what does that mean?"* at any question; say *"no, it's sixty-two"* to correct an answer.
 2. At the end, tap **Open it as the MeeSeva operator**: the counter view shows the whole form ready to copy into the portal. Tick the original papers, enter any acknowledgement number, **Mark as filed**.
 3. Or use the **smartphone flow** at https://sarkari-saathi-9hiw.onrender.com: tap **English** and say *"My husband passed away, I need a pension."* Try Aadhaar **2345 6789 0123** (one digit off: the checksum catches it), then **2345 6789 0124**. Finish to get the number, the QR for the operator and the PDF.
@@ -27,7 +38,7 @@ Prefer Hindi or Telugu? Tap **हिंदी** and say *"मेरे पति
 
 | What | Result |
 |---|---|
-| Automated tests | 69 passing: understanding layer, whole phone calls in Hindi / Telugu / English (voice and keypad only), consent, help, corrections, Aadhaar masking, operator handoff, phone webhook (`backend/tests`) |
+| Automated tests | 73 passing (incl. a full kiosk session for the disability pension and the officer's desk inbox): understanding layer, whole phone calls in Hindi / Telugu / English (voice and keypad only), consent, help, corrections, Aadhaar masking, operator handoff, phone webhook (`backend/tests`) |
 | Full voice runs in a real browser with a simulated speaker | 3 of 3 complete: Hindi widow pension, Telugu old-age pension, English scheme switch with a spoken correction (`e2e/voice_flow_test.py`) |
 | Phone simulator, browser run | complete call: language by keypad, mobile number typed with #, "what does that mean?", application ready for the counter |
 | Mistakes caught in those runs | short mobile number, misheard Aadhaar digit, age below the scheme limit |
@@ -136,7 +147,8 @@ FastAPI (Python)  ◄───────────────────�
 - `backend/app/providers.py`: Sarvam and OpenAI clients, all fail-safe
 - `backend/app/schemes.py`: schemes, eligibility questions, form fields and documents in 3 languages (old-age pension was added as pure config)
 - `backend/app/call.py`, `call_text.py`, `telephony.py`: the phone-call channel
-- `backend/tests/`: 69 tests (understanding layer, whole calls, operator handoff, webhook)
+- `frontend/src/Kiosk.jsx`: the talking kiosk (screen + headphones)
+- `backend/tests/`: 73 tests (understanding layer, whole calls, operator handoff, webhook)
 - `e2e/voice_flow_test.py`: full voice runs with a simulated speaker (Hindi widow pension, Telugu old-age pension, English scheme switch)
 
 Run the tests without Docker:

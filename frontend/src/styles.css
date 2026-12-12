@@ -345,3 +345,4 @@ li.filled .fval { animation: pop .45s ease; }
 .kiosk-filled dl { margin: 0; display: grid; gap: 8px; }
 .kiosk-filled dt { font-size: 15px; color: var(--muted); }
 .kiosk-filled dd { margin: 0; font-size: 21px; font-weight: 700; word-break: break-word; }
+.hero-sub { max-width: 620px; text-align: center; color: var(--muted); margin: -6px 0 4px; font-size: 16px; }
