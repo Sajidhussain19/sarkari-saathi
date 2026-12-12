@@ -5,7 +5,7 @@ import { Logo } from './components.jsx'
 // sees the form already filled and checked, verifies the original papers, files it
 // on the official portal, and records the portal's acknowledgement number here.
 const LANG_NAME = { hi: 'Hindi', te: 'Telugu', en: 'English' }
-const CHANNEL = { phone: '📞 Phone call', web: '📱 Smartphone / web', sim: '📞 Phone call' }
+const CHANNEL = { phone: '📞 Phone call', web: '📱 Smartphone', sim: '📞 Phone call', kiosk: '🎧 Office kiosk' }
 
 function fmt(f) {
   if (!f.value) return '—'
@@ -55,6 +55,17 @@ export default function Operator() {
 
   useEffect(() => { if (id) load(id) }, []) // eslint-disable-line
 
+  // The desk inbox: new applications from the phone line, the kiosk and smartphones, refreshed live.
+  const [queue, setQueue] = useState(null)
+  useEffect(() => {
+    if (app) return undefined
+    let alive = true
+    const pull = () => fetch(`/api/operator/queue${q}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (alive && j) setQueue(j.waiting) }).catch(() => {})
+    pull()
+    const i = setInterval(pull, 4000)
+    return () => { alive = false; clearInterval(i) }
+  }, [app, q])
+
   const copy = async (key, text) => {
     try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1200) } catch { /* no clipboard */ }
   }
@@ -72,7 +83,7 @@ export default function Operator() {
 
   return (
     <div className="operator">
-      <header className="top"><Logo small /><h1>MeeSeva / CSC counter</h1></header>
+      <header className="top"><Logo small /><h1>Officer's desk · MeeSeva / CSC</h1></header>
 
       <form className="op-find" onSubmit={(e) => { e.preventDefault(); load() }}>
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="SS-1234-5678" aria-label="Application number" />
@@ -90,8 +101,29 @@ export default function Operator() {
       )}
       {err && <p className="warn">{err}</p>}
 
+      {!app && queue && (
+        <section className="op-inbox">
+          <h2>📥 Waiting at this desk <span>{queue.length}</span></h2>
+          {queue.length === 0 && <p className="op-hint">No new applications. They appear here as soon as someone finishes on the phone or the kiosk.</p>}
+          <ul>
+            {queue.map((a) => (
+              <li key={a.id}>
+                <button type="button" onClick={() => load(a.id)}>
+                  <b>{a.id}</b>
+                  <span>{a.name || '—'}</span>
+                  <span>{a.scheme_name}</span>
+                  <span>{CHANNEL[a.channel] || a.channel} · {LANG_NAME[a.lang] || a.lang}</span>
+                  <span>{Math.max(0, Math.round((Date.now() / 1000 - a.created) / 60))} min ago</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {app && (
         <article className="op-card">
+          <button type="button" className="link" onClick={() => { setApp(null); setSeen({}); setPortalRef(''); setReason(''); setId(''); window.history.replaceState(null, '', '/operator') }}>← Desk inbox</button>
           <div className="op-head">
             <div>
               <p className="op-id">{app.id}</p>

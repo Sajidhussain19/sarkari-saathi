@@ -247,6 +247,21 @@ def _operator_ok(request: Request):
         raise HTTPException(401, "operator token required")
 
 
+@app.get("/api/operator/queue")
+def operator_queue(request: Request):
+    """The officer's desk inbox: applications waiting to be verified and filed, newest first."""
+    _operator_ok(request)
+    out = []
+    for a in store.list_all(60):
+        if a["status"] != "prepared":
+            continue
+        name = (a["data"].get("full_name") or {})
+        out.append({"id": a["id"], "scheme": a["scheme"], "scheme_name": SCHEMES[a["scheme"]]["name"]["en"],
+                    "name": name.get("value_en") or name.get("value"), "channel": a.get("channel") or "web",
+                    "lang": a["lang"], "created": a["created"]})
+    return {"waiting": out}
+
+
 @app.get("/api/operator/applications/{app_id}")
 def operator_get(app_id: str, request: Request):
     """Everything the operator needs to file it on the official portal. Aadhaar is last 4 digits only."""

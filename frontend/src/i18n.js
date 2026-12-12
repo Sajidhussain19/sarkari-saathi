@@ -28,7 +28,7 @@ const S = {
     en: (s) => `You want to apply for ${s}, right?`,
   },
   comingSoon: {
-    hi: (s) => `${s} जल्द आ रहा है। अभी मैं विधवा पेंशन और वृद्धावस्था पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
+    hi: (s) => `${s} जल्द आ रहा है। अभी मैं विधवा, वृद्धावस्था और दिव्यांग पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
     te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు పింఛను, వృద్ధాప్య పింఛను ఫారాలు నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
     en: (s) => `${s} is coming soon. Right now I can fill the widow pension and old-age pension forms. Anything else I can help with?`,
   },

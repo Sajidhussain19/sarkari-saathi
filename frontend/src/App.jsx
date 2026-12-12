@@ -5,6 +5,7 @@ import { Logo, MicButton, Progress, FormCard, Keypad, TextFallback, Docs } from 
 import Admin from './Admin.jsx'
 import Operator from './Operator.jsx'
 import PhoneSim from './PhoneSim.jsx'
+import Kiosk from './Kiosk.jsx'
 import QRCode from 'qrcode'
 
 const SAVE_KEY = 'saathi.v1'
@@ -33,6 +34,7 @@ export default function App() {
   if (window.location.pathname.startsWith('/admin')) return <Admin />
   if (window.location.pathname.startsWith('/operator')) return <Operator />
   if (window.location.pathname.startsWith('/call')) return <PhoneSim />
+  if (window.location.pathname.startsWith('/kiosk')) return <Kiosk />
   return <Saathi />
 }
 
@@ -403,7 +405,8 @@ function Saathi() {
           </div>
           <div className="channels">
             <a className="channel" href="/call">📞 <b>Call Saathi</b><span>Any basic phone · no app, no screen</span></a>
-            <a className="channel" href="/operator">🏢 <b>MeeSeva operator</b><span>Open a prepared application</span></a>
+            <a className="channel" href="/kiosk">🎧 <b>Office kiosk</b><span>Screen + headphones at the office</span></a>
+            <a className="channel" href="/operator">🏢 <b>Officer's desk</b><span>Applications waiting to be filed</span></a>
           </div>
           <TrackBox onCheck={(id, l) => { set({ lang: l, phase: 'track' }); sRef.current = { ...sRef.current, lang: l }; checkStatus(id) }} />
           <p className="engine">{cloud ? '🎙️ Sarvam AI voice' : '🎙️ Browser voice (demo mode)'} · {cfg.providers.openai ? 'AI understanding on' : 'offline understanding'}</p>

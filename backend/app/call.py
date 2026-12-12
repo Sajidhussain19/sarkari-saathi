@@ -75,26 +75,32 @@ def _expect(s) -> str:
     return "speech"
 
 
+def _k(s, key: str) -> str:
+    """Kiosk wording where it differs from the phone (touch instead of keys)."""
+    alt = {"welcome": "welcomeKiosk", "yesKeys": "yesTouch", "numKeys": "numTouch"}.get(key)
+    return t(alt if (alt and s["channel"] == "kiosk") else key, s["lang"])
+
+
 def _question(s) -> str:
     """The current question, with the keypad hint that fits it."""
     L, p = s["lang"], s["phase"]
     if p == "lang":
         return MENU
     if p == "intent":
-        return t("intentUnknown", L) if s["failures"] else t("welcome", L)
+        return t("intentUnknown", L) if s["failures"] else _k(s, "welcome")
     if p == "confirmScheme":
-        return f'{t("confirmScheme", L, s=SCHEMES[s["scheme"]]["name"][L])} {t("yesKeys", L)}'
+        return f'{t("confirmScheme", L, s=SCHEMES[s["scheme"]]["name"][L])} {_k(s, "yesKeys")}'
     if p == "elig":
-        return f'{_flow(s)["eligibility"][s["elig"]]["q"][L]} {t("yesKeys", L) if s["elig"] == 0 else ""}'.strip()
+        return f'{_flow(s)["eligibility"][s["elig"]]["q"][L]} {_k(s, "yesKeys") if s["elig"] == 0 else ""}'.strip()
     if p == "offerOldAge":
         return t("offerOldAge", L)
     if p == "consent":
-        return f'{t("consent", L)} {t("yesKeys", L)}'
+        return f'{t("consent", L)} {_k(s, "yesKeys")}'
     if p == "field":
         f = _fields(s)[s["field"]]
         if s["sub"] == "confirm":
             return t("youSaid", L, v=spoken(f["type"], s["pending"]["value"], L))
-        hint = t("numKeys", L) if f["type"] in NUMERIC else ""
+        hint = _k(s, "numKeys") if f["type"] in NUMERIC else ""
         return f'{f["q"][L]} {hint}'.strip()
     return ""
 
@@ -109,9 +115,28 @@ def _reply(s, say: str, end: bool = False) -> dict:
     }
     if s["phase"] == "field" and not end:
         f = _fields(s)[s["field"]]
-        out["field"] = {"id": f["id"], "label": f["label"].get(s["lang"] or "en"), "sub": s["sub"],
+        out["field"] = {"id": f["id"], "type": f["type"], "label": f["label"].get(s["lang"] or "en"), "sub": s["sub"],
                         "index": s["field"], "total": len(_fields(s))}
+        if s["sub"] == "confirm":
+            out["field"]["heard"] = spoken(f["type"], s["pending"]["value"], s["lang"]) if f["type"] == "date" else s["pending"]["value"]
+    if s["scheme"]:
+        L = s["lang"] or "en"
+        out["scheme"] = SCHEMES[s["scheme"]]["name"].get(L)
+        out["filled"] = [
+            {"label": f["label"].get(L), "value": _display(f["type"], s["data"][f["id"]]["value"], L)}
+            for f in _fields(s) if f["id"] in s["data"]
+        ]
     return out
+
+
+def _display(ftype: str, value, lang: str) -> str:
+    """What a screen shows for a saved answer (Aadhaar masked even on the kiosk screen)."""
+    v = str(value)
+    if ftype == "aadhaar":
+        return f"XXXX XXXX {v[-4:]}"
+    if ftype == "date":
+        return spoken("date", v, lang)
+    return v
 
 
 def _go(s, preface: str = "", **patch) -> dict:
@@ -283,7 +308,7 @@ async def _field_answer(s, text: str, digits: str, cmd: str | None, allow_llm: b
     if err:
         _event(s, "field_error", field=f["id"], detail=err)
         s["failures"] += 1
-        hint = f' {t("numKeys", L)}' if f["type"] in NUMERIC and s["failures"] >= 2 else ""
+        hint = f' {_k(s, "numKeys")}' if f["type"] in NUMERIC and s["failures"] >= 2 else ""
         return _reply(s, f'{ERRORS.get(err, ERRORS["empty"])[L]}{hint}')
     s["sub"] = "confirm"
     s["pending"] = {"value": r["value"], "value_en": r.get("value_en")}
@@ -295,7 +320,8 @@ async def _finish(s, allow_llm: bool = True) -> dict:
     docs = ", ".join(d["label"][L] for d in scheme_docs(s["scheme"]))
     if allow_llm:
         s["data"] = await nlu.add_english_spellings(s["data"], {f["id"]: f["type"] for f in _fields(s)})
-    app_id = store.create(L, s["scheme"], s["data"], [], channel="phone", consent=bool(s.get("consent_at")))
+    channel = "kiosk" if s["channel"] == "kiosk" else "phone"
+    app_id = store.create(L, s["scheme"], s["data"], [], channel=channel, consent=bool(s.get("consent_at")))
     s["app_id"] = app_id
     _event(s, "submitted", ms=int((time.time() - s["started"]) * 1000))
     sms_ok = False
@@ -304,5 +330,10 @@ async def _finish(s, allow_llm: bool = True) -> dict:
         sms_ok = telephony.send_sms(s["caller"], t("sms", L, scheme=SCHEMES[s["scheme"]]["name"][L], id=app_id))
     s["phase"] = "done"
     log.info("call %s finished app=%s channel=%s", s["id"], app_id, s["channel"])
-    say = f'{t("docs", L, list=docs)} {t("done", L, id=spoken_id(app_id), sms=t("smsSent", L) if sms_ok else "")}'
-    return _reply(s, say, end=True)
+    if channel == "kiosk":
+        say = t("doneKiosk", L, id=spoken_id(app_id), list=docs)
+    else:
+        say = f'{t("docs", L, list=docs)} {t("done", L, id=spoken_id(app_id), sms=t("smsSent", L) if sms_ok else "")}'
+    out = _reply(s, say, end=True)
+    out["docs"] = [d["label"][L] for d in scheme_docs(s["scheme"])]
+    return out

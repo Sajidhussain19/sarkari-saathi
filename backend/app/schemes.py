@@ -25,6 +25,14 @@ SCHEMES = {
         "keywords": ["budhapa", "budhape", "old age", "vridha", "vriddha", "buzurg", "senior citizen", "बुढ़ापा", "बुढ़ापे",
                      "वृद्धा", "बुजुर्ग", "बूढ़", "వృద్ధాప్య", "ముసలి", "వయసు పింఛను", "వృద్ధుల"],
     },
+    "disability_pension": {
+        "name": {"hi": "दिव्यांग पेंशन", "te": "దివ్యాంగుల పింఛను", "en": "Disability Pension"},
+        "available": True,
+        "keywords": ["disability", "disabled", "handicap", "divyang", "viklang", "blind", "andha", "andhi", "netraheen",
+                     "deaf", "behra", "cannot see", "can't see", "cannot walk", "दिव्यांग", "विकलांग", "अंधा", "अंधी",
+                     "नेत्रहीन", "दिखाई नहीं", "बहरा", "बहरी", "सुनाई नहीं", "चल नहीं", "దివ్యాంగ", "వికలాంగ", "అంధ",
+                     "కళ్ళు కనిపించ", "చూపు లేదు", "కనిపించదు", "చెవిటి", "వినిపించదు", "నడవలే", "సదరం"],
+    },
     "ration_card": {
         "name": {"hi": "राशन कार्ड", "te": "రేషన్ కార్డు", "en": "Ration Card"},
         "available": False,
@@ -117,6 +125,24 @@ OLD_AGE_ELIGIBILITY = [
     WIDOW_ELIGIBILITY[2],  # low family income
 ]
 
+DISABILITY_ELIGIBILITY = [
+    {
+        "id": "disability_certificate",
+        "q": {
+            "hi": "क्या आपके पास सरकारी दिव्यांग प्रमाण पत्र है, जिसमें चालीस प्रतिशत या उससे ज़्यादा दिव्यांगता लिखी है? तेलंगाना में इसे सदरम प्रमाण पत्र कहते हैं।",
+            "te": "మీ దగ్గర నలభై శాతం లేదా అంతకంటే ఎక్కువ వైకల్యం ఉన్నట్లు ప్రభుత్వ దివ్యాంగుల ధృవీకరణ పత్రం ఉందా? తెలంగాణలో దీన్ని సదరం సర్టిఫికెట్ అంటారు.",
+            "en": "Do you have a government disability certificate showing forty percent or more disability? In Telangana it is called the SADAREM certificate.",
+        },
+        "fail": {
+            "hi": "इस पेंशन के लिए पहले दिव्यांग प्रमाण पत्र बनवाना होता है। इसके लिए सरकारी अस्पताल के सदरम शिविर में जाँच होती है।",
+            "te": "ఈ పింఛనుకు ముందు దివ్యాంగుల ధృవీకరణ పత్రం కావాలి. దాని కోసం ప్రభుత్వ ఆసుపత్రిలో సదరం శిబిరంలో పరీక్ష చేస్తారు.",
+            "en": "This pension first needs a disability certificate. It is issued after an assessment at a government hospital's SADAREM camp.",
+        },
+    },
+    OLD_AGE_ELIGIBILITY[1],  # no other government pension
+    WIDOW_ELIGIBILITY[2],  # low family income
+]
+
 # type: text | name | date | age | phone | aadhaar | account | ifsc
 FIELDS = [
     {
@@ -146,6 +172,14 @@ FIELDS = [
             "en": "On what date did your husband pass away?",
         },
         "example": {"hi": "जैसे: पंद्रह मार्च दो हज़ार चौबीस", "te": "ఉదా: 15 మార్చి 2024", "en": "For example: 15 March 2024"},
+    },
+    {
+        "id": "disability_type", "type": "text", "icon": "♿",
+        "label": {"hi": "दिव्यांगता", "te": "వైకల్యం రకం", "en": "Type of disability"},
+        "q": {"hi": "आपको किस तरह की दिव्यांगता है? जैसे, दिखाई नहीं देता, सुनाई नहीं देता, या चल नहीं पाते।",
+              "te": "మీకు ఏ రకమైన వైకల్యం ఉంది? ఉదాహరణకు, కళ్ళు కనిపించవు, వినిపించదు, లేదా నడవలేరు.",
+              "en": "What kind of disability do you have? For example, cannot see, cannot hear, or cannot walk."},
+        "example": {"hi": "जैसे: दिखाई नहीं देता", "te": "ఉదా: కళ్ళు కనిపించవు", "en": "For example: cannot see"},
     },
     {
         "id": "age", "type": "age", "icon": "🎂",
@@ -203,6 +237,7 @@ DOCUMENTS = [
     {"id": "aadhaar_card", "icon": "🪪", "label": {"hi": "आधार कार्ड", "te": "ఆధార్ కార్డు", "en": "Aadhaar card"}},
     {"id": "death_certificate", "icon": "📄", "label": {"hi": "पति का मृत्यु प्रमाण पत्र", "te": "భర్త మరణ ధృవీకరణ పత్రం", "en": "Husband's death certificate"}},
     {"id": "age_proof", "icon": "🎂", "label": {"hi": "उम्र का प्रमाण (वोटर कार्ड या जन्म प्रमाण पत्र)", "te": "వయస్సు రుజువు (ఓటర్ కార్డు లేదా జనన ధృవీకరణ)", "en": "Age proof (voter card or birth certificate)"}},
+    {"id": "disability_certificate", "icon": "♿", "label": {"hi": "दिव्यांग प्रमाण पत्र (सदरम)", "te": "దివ్యాంగుల ధృవీకరణ పత్రం (సదరం)", "en": "Disability certificate (SADAREM)"}},
     {"id": "passbook", "icon": "🏦", "label": {"hi": "बैंक पासबुक का पहला पन्ना", "te": "బ్యాంక్ పాస్‌బుక్ మొదటి పేజీ", "en": "First page of bank passbook"}},
 ]
 
@@ -228,6 +263,11 @@ FIELD_HELP = {
         "hi": "जिस दिन आपके पति का देहांत हुआ, वह तारीख। यह मृत्यु प्रमाण पत्र पर लिखी होती है। पूरी याद न हो तो महीना और साल बताइए।",
         "te": "మీ భర్త మరణించిన రోజు. ఇది మరణ ధృవీకరణ పత్రంలో ఉంటుంది. గుర్తు లేకపోతే నెల, సంవత్సరం చెప్పండి.",
         "en": "The day your husband passed away. It is on the death certificate. If you don't remember the day, say the month and year.",
+    },
+    "disability_type": {
+        "hi": "जो आपके दिव्यांग प्रमाण पत्र में लिखा है, या अपने शब्दों में बताइए कि क्या मुश्किल है। ऑपरेटर प्रमाण पत्र से मिलान करेंगे।",
+        "te": "మీ ధృవీకరణ పత్రంలో రాసినది, లేదా మీ మాటల్లో ఏ ఇబ్బంది ఉందో చెప్పండి. ఆపరేటర్ పత్రంతో సరిచూస్తారు.",
+        "en": "What your disability certificate says, or in your own words what is difficult for you. The operator will match it with the certificate.",
     },
     "age": {
         "hi": "आपकी आज की उम्र, सालों में। पक्का न पता हो तो अंदाज़ा बताइए, कागज़ों से जाँच हो जाएगी।",
@@ -285,6 +325,12 @@ FLOWS = {
         "documents": ["aadhaar_card", "age_proof", "passbook"],
         "min_age": 60,
     },
+}
+FLOWS["disability_pension"] = {
+    "eligibility": DISABILITY_ELIGIBILITY,
+    "fields": ["full_name", "guardian_name", "disability_type", "age", "village", "district", "mobile", "aadhaar", "bank_account", "ifsc"],
+    "documents": ["aadhaar_card", "disability_certificate", "passbook"],
+    "min_age": 18,
 }
 for _k, _flow in FLOWS.items():
     SCHEMES[_k]["available"] = True

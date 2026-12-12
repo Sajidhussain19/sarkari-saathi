@@ -225,3 +225,66 @@ def test_simulator_api():
     r = client.post("/api/call/start", json={}).json()
     r = client.post("/api/call/turn", json={"session": r["session"], "digits": "3"}).json()
     assert r["lang"] == "en" and r["phase"] == "intent"
+
+
+# ------------------------------------------------------------ kiosk + disability pension + desk inbox
+def test_kiosk_disability_pension_hindi_to_officer_desk():
+    r = call.start("kiosk")
+    sid = r["session"]
+    r = run(sid, digits="1")
+    assert "स्क्रीन" in r["say"]  # kiosk wording, not phone keys
+    r = run(sid, "मुझे दिखाई नहीं देता, पेंशन चाहिए")
+    assert r["phase"] == "confirmScheme" and r["scheme"] == "दिव्यांग पेंशन"
+    assert "स्क्रीन पर दबाइए" in r["say"]
+    run(sid, digits="1")
+    r = run(sid, "हाँ")
+    assert r["phase"] == "elig"
+    run(sid, "हाँ")
+    r = run(sid, "हाँ")
+    assert r["phase"] == "consent"
+    r = run(sid, digits="1")
+    assert r["field"]["id"] == "full_name"
+    for a in ["सुरेश कुमार", "रामलाल", "दिखाई नहीं देता", "पैंतालीस", "रामपुर", "गया"]:
+        r = run(sid, a)
+        assert r["field"]["sub"] == "confirm", (a, r["say"])
+        r = run(sid, digits="1")
+    for keys in ["9876543210#", AADHAAR + "#", "123456789#"]:
+        run(sid, digits=keys)
+        r = run(sid, digits="1")
+    run(sid, "SBIN0001234")
+    shown = {x["label"]: x["value"] for x in call.get(sid) and r["filled"]}
+    assert "XXXX XXXX 2346" in shown.values()  # the screen never shows the full Aadhaar
+    r = run(sid, digits="1")
+    assert r["end"] and r["app_id"] and "अधिकारी की डेस्क" in r["say"]
+    assert any("सदरम" in d for d in r["docs"])
+    saved = store.get(r["app_id"])
+    assert saved["channel"] == "kiosk" and saved["scheme"] == "disability_pension"
+    assert saved["data"]["disability_type"]["value"] == "दिखाई नहीं देता"
+    q = client.get("/api/operator/queue").json()["waiting"]
+    assert any(a["id"] == r["app_id"] and a["channel"] == "kiosk" for a in q)
+
+
+def test_disability_needs_certificate():
+    sid = call.start("kiosk")["session"]
+    run(sid, digits="3")
+    run(sid, "I am blind, I need a pension")
+    run(sid, "yes")
+    r = run(sid, "no")  # no disability certificate
+    assert r["end"] and "SADAREM" in r["say"]
+
+
+def test_desk_inbox_hides_filed_applications():
+    app_id = client.post("/api/applications", json=_web_payload()).json()["id"]
+    assert any(a["id"] == app_id for a in client.get("/api/operator/queue").json()["waiting"])
+    client.post(f"/api/operator/applications/{app_id}/submit", json={"portal_ref": "ACK-1"})
+    assert not any(a["id"] == app_id for a in client.get("/api/operator/queue").json()["waiting"])
+
+
+def test_web_disability_application():
+    p = _web_payload()
+    p["scheme"] = "disability_pension"
+    p["data"].pop("husband_name"); p["data"].pop("death_date")
+    p["data"]["guardian_name"] = {"value": "Ram Lal", "value_en": "Ram Lal"}
+    p["data"]["disability_type"] = {"value": "cannot see", "value_en": "cannot see"}
+    r = client.post("/api/applications", json=p)
+    assert r.status_code == 200, r.text

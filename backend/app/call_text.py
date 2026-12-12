@@ -20,6 +20,26 @@ T = {
         "en": "I am Sarkari Saathi. I will prepare your pension form right here on the phone, just by talking. Press zero any time to hear "
               "something again, and star to go back. Tell me, what do you need help with? For example, I need a widow pension.",
     },
+    # Kiosk at the office: screen + headphones. Same questions, touch instead of keys.
+    "welcomeKiosk": {
+        "hi": "नमस्ते, मैं सरकारी साथी हूँ। मैं आपका फ़ॉर्म भर दूँगी, आप बस बोलिए, या स्क्रीन पर बटन दबाइए। हर सवाल स्क्रीन पर लिखा भी दिखेगा। "
+              "बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे वृद्धावस्था पेंशन चाहिए।",
+        "te": "నమస్తే, నేను సర్కారీ సాథీని. మీ ఫారం నేను నింపుతాను, మీరు మాట్లాడండి, లేదా స్క్రీన్‌పై బటన్ నొక్కండి. ప్రతి ప్రశ్న స్క్రీన్‌పై కూడా కనిపిస్తుంది. "
+              "చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి.",
+        "en": "Hello, I am Sarkari Saathi. I will fill your form. Just speak, or tap the buttons on the screen. Every question is also written on the screen. "
+              "Tell me, what do you need help with? For example, I need an old-age pension.",
+    },
+    "yesTouch": {
+        "hi": "हाँ या ना बोलिए, या स्क्रीन पर दबाइए।", "te": "అవును లేదా కాదు అనండి, లేదా స్క్రీన్‌పై నొక్కండి.", "en": "Say yes or no, or tap it on the screen.",
+    },
+    "numTouch": {
+        "hi": "बोलिए, या स्क्रीन पर नंबर दबाइए।", "te": "చెప్పండి, లేదా స్క్రీన్‌పై నంబర్ నొక్కండి.", "en": "Say it, or type it on the screen.",
+    },
+    "doneKiosk": {
+        "hi": "हो गया! आपका आवेदन अधिकारी की डेस्क पर भेज दिया गया है। आपका टोकन नंबर है: {id}। अपने असली कागज़ लेकर काउंटर पर जाइए: {list}। किसी एजेंट को पैसे मत दीजिए। धन्यवाद!",
+        "te": "అయిపోయింది! మీ దరఖాస్తు అధికారి డెస్క్‌కు పంపబడింది. మీ టోకెన్ నంబర్: {id}. మీ అసలు పత్రాలతో కౌంటర్‌కు వెళ్ళండి: {list}. ఏ ఏజెంట్‌కూ డబ్బు ఇవ్వకండి. ధన్యవాదాలు!",
+        "en": "Done! Your application has been sent to the officer's desk. Your token number is: {id}. Please go to the counter with your original papers: {list}. Do not pay any agent. Thank you!",
+    },
     "beep": {
         "hi": "बीप के बाद बोलिए।", "te": "బీప్ తర్వాత మాట్లాడండి.", "en": "Speak after the beep.",
     },
@@ -34,14 +54,14 @@ T = {
         "en": "Say it, or type it on the keypad and press hash at the end.",
     },
     "intentUnknown": {
-        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं विधवा पेंशन और वृद्धावस्था पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం వితంతు పింఛను, వృద్ధాప్య పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "Sorry, I did not understand. Right now I can help with the widow pension and the old-age pension. Which one do you need?",
+        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं विधवा, वृद्धावस्था और दिव्यांग पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
+        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం వితంతు, వృద్ధాప్య, దివ్యాంగుల పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
+        "en": "Sorry, I did not understand. Right now I can help with the widow, old-age and disability pensions. Which one do you need?",
     },
     "comingSoon": {
-        "hi": "{s} जल्द आ रहा है। अभी मैं विधवा पेंशन और वृद्धावस्था पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "{s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు పింఛను, వృద్ధాప్య పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "{s} is coming soon. Right now I can help with the widow pension and the old-age pension. Which one do you need?",
+        "hi": "{s} जल्द आ रहा है। अभी मैं विधवा, वृद्धावस्था और दिव्यांग पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
+        "te": "{s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు, వృద్ధాప్య, దివ్యాంగుల పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
+        "en": "{s} is coming soon. Right now I can help with the widow, old-age and disability pensions. Which one do you need?",
     },
     "confirmScheme": {
         "hi": "आप {s} के लिए आवेदन करना चाहते हैं, सही?",
