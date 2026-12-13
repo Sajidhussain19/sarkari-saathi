@@ -142,9 +142,6 @@ def get(app_id: str) -> dict | None:
     # Older rows used "submitted" for what is now "prepared".
     if d["status"] == "submitted" and not d.get("portal_ref"):
         d["status"] = "prepared"
-    # Demo progression: once filed on the portal, it moves to verification after a minute.
-    if d["status"] == "submitted" and d.get("operator_at") and time.time() - d["operator_at"] > 60:
-        d["status"] = "verification"
     return d
 
 
