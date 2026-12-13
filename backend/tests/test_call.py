@@ -356,10 +356,12 @@ def test_samples_seeded_only_into_an_empty_desk(tmp_path, monkeypatch):
     import app.store as st
     importlib.reload(st)
     try:
-        assert st.seed_samples_if_empty() == 2 and st.seed_samples_if_empty() == 0
+        assert st.seed_samples_if_empty() == 3 and st.seed_samples_if_empty() == 0
         assert {a["channel"] for a in st.list_all()} == {"phone", "kiosk"}
-        assert sorted(a["queue_no"] for a in st.list_all()) == [1, 2]
-        assert {a["office_id"] for a in st.list_all()} == {"shop:2104"}
+        ration = [a for a in st.list_all() if a["scheme"] == "ration_card"]
+        assert sorted(a["queue_no"] for a in ration) == [1, 2] and {a["office_id"] for a in ration} == {"shop:2104"}
+        pension = [a for a in st.list_all() if a["scheme"] == "old_age_pension"][0]
+        assert pension["data"]["aadhaar"]["value"] == "XXXXXXXX2346" and pension["office_id"] == "gnt-meeseva"
     finally:
         monkeypatch.undo()
         importlib.reload(st)

@@ -238,6 +238,12 @@ _SAMPLES = [
     ("hi", "ration_card", "kiosk", {
         "ration_shop": ("2104", None), "ration_card_no": ("100245678123", None),
         "head_name": ("सुरेश कुमार", "Suresh Kumar"), "visitor_name": ("सुरेश कुमार", "Suresh Kumar")}),
+    # Lakshmamma's old-age pension, finished at the kiosk before the demo: QR, PDF and the officer's desk.
+    ("te", "old_age_pension", "kiosk", {
+        "full_name": ("లక్ష్మమ్మ", "Lakshmamma"), "guardian_name": ("వెంకటయ్య", "Venkataiah"), "age": ("68", None),
+        "village": ("కొండాపూర్", "Kondapur"), "district": ("గుంటూరు", "Guntur"), "mobile": ("9876543210", None),
+        "aadhaar": ("234123412346", None), "bank_account": ("31245678901", None), "ifsc": ("SBIN0020123", None),
+        "registration": ("new", None)}),
 ]
 
 
