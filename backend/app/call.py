@@ -176,6 +176,8 @@ def _reply(s, say: str, end: bool = False) -> dict:
 def _display(ftype: str, value, lang: str) -> str:
     """What a screen shows for a saved answer (Aadhaar masked even on the kiosk screen)."""
     v = str(value)
+    if ftype == "card":
+        return "XXXX " + v[-4:] if len(v) > 4 else "XXXX"
     if ftype == "aadhaar":
         return f"XXXX XXXX {v[-4:]}"
     if ftype == "date":
@@ -401,9 +403,12 @@ async def _field_answer(s, text: str, digits: str, cmd: str | None, allow_llm: b
     if f["type"] == "aadhaar" and shown:  # never echo a full Aadhaar number, even to the trace view
         shown = f"XXXX XXXX {str(shown)[-4:]}"
         said = "(Aadhaar, masked)"
-    s["trace"] = _trace(said if not digits else ("keys (masked)" if f["type"] == "aadhaar" else f"keys {digits}"),
+    if f["type"] == "card":
+        said = "(card, masked)"
+        shown = _display("card", shown, s["lang"]) if shown else None
+    s["trace"] = _trace(said if not digits else ("keys (masked)" if f["type"] in ("aadhaar", "card") else f"keys {digits}"),
                         step=f["label"]["en"], value=shown,
-                        value_en=r.get("value_en"), source="keypad + rules" if digits else r.get("source"),
+                        value_en=None if f["type"] == "card" else r.get("value_en"), source="keypad + rules" if digits else r.get("source"),
                         checks=checks, error=err, ms=_ms(s))
     if err:
         _event(s, "field_error", field=f["id"], detail=err)
@@ -508,7 +513,7 @@ def live(window: int = 600) -> list[dict]:
                     d = s["data"][f["id"]]
                     item["filled"].append({"label": f["label"]["en"], "label_local": f["label"].get(L), "icon": f.get("icon"),
                                            "value": _display(f["type"], d["value"], L),
-                                           "value_en": None if f["type"] == "aadhaar" else d.get("value_en")})
+                                           "value_en": None if f["type"] in ("aadhaar", "card") else d.get("value_en")})
             if s["phase"] == "field" and not s.get("ended"):
                 f = fields[s["field"]]
                 pend = s["pending"]["value"] if s["sub"] == "confirm" and s.get("pending") else None
