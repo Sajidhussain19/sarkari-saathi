@@ -25,6 +25,10 @@ PHRASES = {
     "ration": ["ఒకటి", "అవును", "రెండు ఒకటి సున్నా నాలుగు", "అవును",
                "rendu enimidi okati rendu mudu nalugu aidu aaru yedu enimidi tommidi sunna", "అవును",
                "రామయ్య", "అవును", "లక్ష్మమ్మ", "అవును", "సరే"],
+    # Existing old-age pensioner: menu 2, "not new" -> no eligibility questions, straight to the details.
+    "existing": ["రెండు", "కాదు", "అవును", "లక్ష్మమ్మ", "అవును", "వెంకటయ్య", "అవును", "అరవై ఎనిమిది", "అవును",
+                 "కొండాపూర్", "అవును", "గుంటూరు", "అవును", "98765 43210", "అవును", "2341 2341 2346", "అవును",
+                 "334567891", "అవును", "SBIN0001234", "అవును", "ముందుకు", "సరే", "అవును"],
 }[LANG]
 
 FAKE_SR = """
@@ -55,7 +59,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(BASE)
     pg.evaluate(f"window.__queue = {PHRASES!r}")
-    pg.locator(".lang-native", has_text={"hi": "हिंदी", "te": "తెలుగు", "en": "English", "ration": "తెలుగు"}[LANG]).click()
+    pg.locator(".lang-native", has_text={"hi": "हिंदी", "te": "తెలుగు", "en": "English", "ration": "తెలుగు", "existing": "తెలుగు"}[LANG]).click()
     t0 = time.time()
     try:
         pg.wait_for_selector(".track-id", timeout=240000)

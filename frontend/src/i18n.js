@@ -22,6 +22,16 @@ const S = {
     te: 'క్షమించండి, అర్థం కాలేదు. కింద మీ దరఖాస్తు నొక్కండి: రేషన్ దరఖాస్తు, వృద్ధాప్య పింఛను, దివ్యాంగుల పింఛను, లేదా వితంతు పింఛను.',
     en: 'Sorry, I did not get that. Tap your application below: ration application, old-age pension, disability pension, or widow pension.',
   },
+  isNew: {
+    hi: 'क्या यह नया पंजीकरण है? पहली बार आवेदन कर रहे हैं तो "हाँ" कहिए। अगर पहले से पेंशन मिलती है, तो "ना" कहिए।',
+    te: 'ఇది కొత్త నమోదా? మొదటిసారి దరఖాస్తు చేస్తుంటే "అవును" అనండి. ఇప్పటికే పింఛను వస్తుంటే "కాదు" అనండి.',
+    en: 'Is this a new registration? Say "yes" if you are applying for the first time, "no" if you already get this pension.',
+  },
+  consentExisting: {
+    hi: 'ठीक है, आप पहले से पंजीकृत हैं। अब मैं आपका विवरण पूछूँगी: नाम, आधार और बैंक की जानकारी। यह सिर्फ़ दफ़्तर को दिखेगी, और आधार का पूरा नंबर हम नहीं रखते। क्या आप तैयार हैं?',
+    te: 'సరే, మీరు ఇప్పటికే నమోదై ఉన్నారు. ఇప్పుడు మీ వివరాలు అడుగుతాను: పేరు, ఆధార్, బ్యాంక్ వివరాలు. ఇవి ఆఫీసుకు మాత్రమే కనిపిస్తాయి, పూర్తి ఆధార్ నంబర్ మేము దాచుకోము. సిద్ధమా?',
+    en: 'Okay, you are already registered. Now I will ask your details: name, Aadhaar and bank details. Only the office sees them, and we never keep your full Aadhaar number. Shall we start?',
+  },
   whichApp: { hi: 'आप किस आवेदन के लिए आए हैं?', te: 'మీరు ఏ దరఖాస్తు కోసం వచ్చారు?', en: 'Which application are you here for?' },
   confirmScheme: {
     hi: (s) => `आप ${s} के लिए आवेदन करना चाहती हैं, सही?`,

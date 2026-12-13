@@ -91,7 +91,7 @@ def _expect(s) -> str:
     p = s["phase"]
     if p == "lang":
         return "lang"
-    if p in ("confirmScheme", "elig", "offerOldAge", "consent") or (p == "field" and s["sub"] == "confirm"):
+    if p in ("confirmScheme", "isNew", "elig", "offerOldAge", "consent") or (p == "field" and s["sub"] == "confirm"):
         return "yesno"
     if p == "status":
         return "number"
@@ -119,6 +119,10 @@ def _question(s) -> str:
         return f'{_flow(s)["eligibility"][s["elig"]]["q"][L]} {_k(s, "yesKeys") if s["elig"] == 0 else ""}'.strip()
     if p == "offerOldAge":
         return t("offerOldAge", L)
+    if p == "isNew":
+        return f'{t("isNew", L)} {_k(s, "yesKeys")}'
+    if p == "consent" and s.get("existing"):
+        return f'{t("consentExisting", L)} {_k(s, "yesKeys")}'
     if p == "consent":
         own = (_flow(s).get("consent") or {}).get(L)
         return f'{own or t("consent", L)} {_k(s, "yesKeys")}'
@@ -226,10 +230,14 @@ def _back(s) -> dict:
     if p == "consent":
         if not _flow(s)["eligibility"]:
             return _go(s, phase="confirmScheme")
+        if s.get("existing"):
+            return _go(s, phase="isNew", existing=False)
         return _go(s, phase="elig", elig=len(_flow(s)["eligibility"]) - 1)
     if p == "elig" and s["elig"] > 0:
         return _go(s, elig=s["elig"] - 1)
-    if p in ("elig", "confirmScheme", "offerOldAge", "status"):
+    if p == "elig":
+        return _go(s, phase="isNew")
+    if p in ("elig", "confirmScheme", "offerOldAge", "status", "isNew"):
         return _go(s, phase="intent", scheme=None)
     return _reply(s, s["last"])
 
@@ -334,8 +342,14 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
             _event(s, "scheme")
             if not _flow(s)["eligibility"]:  # ration pickup: nothing to check, straight to the four questions
                 return _go(s, phase="consent")
-            return _go(s, t("eligIntro", L), phase="elig", elig=0)
+            return _go(s, phase="isNew")
         return _go(s, phase="intent", scheme=None)
+    if p == "isNew":
+        if ans:  # first time: check eligibility before taking details
+            s["existing"] = False
+            return _go(s, t("eligIntro", L), phase="elig", elig=0)
+        _event(s, "existing")
+        return _go(s, phase="consent", existing=True)
     if p == "elig":
         q = _flow(s)["eligibility"][s["elig"]]
         if not ans:
@@ -415,7 +429,7 @@ def _start_scheme(s, scheme: str) -> dict:
     name = t("chosen", L, s=SCHEMES[scheme]["name"][L])
     if not FLOWS[scheme]["eligibility"]:
         return _go(s, name, phase="consent")
-    return _go(s, f'{name} {t("eligIntro", L)}', phase="elig", elig=0)
+    return _go(s, name, phase="isNew")
 
 
 def _wants_status(text: str, digits: str) -> bool:
@@ -454,7 +468,7 @@ def _status_answer(s, text: str, digits: str) -> dict:
 
 # ------------------------------------------------------------------ live view
 _PHASE_EN = {"lang": "Choosing language", "intent": "Saying what they need", "confirmScheme": "Confirming the scheme",
-             "elig": "Eligibility check", "offerOldAge": "Offered old-age pension", "consent": "Consent",
+             "elig": "Eligibility check", "isNew": "New or existing?", "offerOldAge": "Offered old-age pension", "consent": "Consent",
              "field": "Filling the form", "status": "Checking an application", "done": "Done"}
 
 
@@ -507,6 +521,8 @@ async def _finish(s, allow_llm: bool = True) -> dict:
     if allow_llm:
         s["data"] = await nlu.add_english_spellings(s["data"], {f["id"]: f["type"] for f in _fields(s)})
     channel = "kiosk" if s["channel"] == "kiosk" else "phone"
+    if FLOWS[s["scheme"]]["eligibility"]:
+        s["data"]["registration"] = {"value": "existing" if s.get("existing") else "new", "value_en": None}
     app_id = store.create(L, s["scheme"], s["data"], [], channel=channel, consent=bool(s.get("consent_at")),
                           office_id=s.get("office"))
     s["app_id"] = app_id

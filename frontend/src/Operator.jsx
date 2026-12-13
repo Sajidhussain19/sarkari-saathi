@@ -137,6 +137,7 @@ export default function Operator() {
             </div>
             <span className={`status-pill ${app.status}`}>{{ prepared: 'Ready to file', submitted: 'Filed on portal', verification: 'Under verification', approved: 'Approved', rejected: 'Sent back' }[app.status] || app.status}</span>
           </div>
+          {app.registration && <p className={`op-reg ${app.registration}`}>{app.registration === 'existing' ? '🔁 Already registered: update / details only' : '🆕 New registration: eligibility checked (3 questions)'}</p>}
           {app.visit && <p className="op-visitbox">{app.visit.queue_no ? <>🎫 Queue <b>#{app.visit.queue_no}</b> · </> : null}🕐 Comes <b>{app.visit.when}</b> · {app.visit.queue_no ? '🏪' : '📍'} {app.visit.office.name}</p>}
           <p className="op-meta">
             {CHANNEL[app.channel] || app.channel} · spoken in {LANG_NAME[app.lang] || app.lang} ·

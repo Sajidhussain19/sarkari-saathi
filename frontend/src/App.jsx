@@ -146,7 +146,8 @@ function Saathi() {
     if (st.phase === 'confirmScheme') return t('confirmScheme', L, F(st).name[L])
     if (st.phase === 'elig') return F(st).elig[st.eligIdx].q[L]
     if (st.phase === 'offerOldAge') return t('offerOldAge', L)
-    if (st.phase === 'consent') return F(st).consent?.[L] || t('consent', L)
+    if (st.phase === 'isNew') return t('isNew', L)
+    if (st.phase === 'consent') return st.existing ? t('consentExisting', L) : (F(st).consent?.[L] || t('consent', L))
     if (st.phase === 'field') {
       const f = F(st).fields[st.fieldIdx]
       return st.sub === 'confirm' ? t('youSaid', L, spoken(f.type, st.pending.value, L)) : f.q[L]
@@ -228,9 +229,13 @@ function Saathi() {
         if (res.answer === true) {
           track('scheme')
           if (!F(st).elig.length) return go({ phase: 'consent' })
-          return go({ phase: 'elig', eligIdx: 0 }, t('eligIntro', L))
+          return go({ phase: 'isNew' })
         }
         if (res.answer === false) return go({ phase: 'intent', scheme: null })
+        return ask(t('sayYesNo', L))
+      case 'isNew':
+        if (res.answer === true) return go({ phase: 'elig', eligIdx: 0, existing: false }, t('eligIntro', L))
+        if (res.answer === false) { track('existing'); return go({ phase: 'consent', existing: true }) }
         return ask(t('sayYesNo', L))
       case 'elig': {
         if (res.answer === null) return ask(t('sayYesNo', L))
@@ -310,9 +315,13 @@ function Saathi() {
     if (st.phase === 'field' && st.sub === 'confirm') return go({ sub: 'ask', pending: null })
     if (st.phase === 'field' && st.fieldIdx > 0) return go({ fieldIdx: st.fieldIdx - 1, sub: 'ask', pending: null, failures: 0 })
     if (st.phase === 'field') return go({ phase: 'consent' })
-    if (st.phase === 'consent') return F(st).elig.length ? go({ phase: 'elig', eligIdx: F(st).elig.length - 1 }) : go({ phase: 'confirmScheme' })
+    if (st.phase === 'consent') {
+      if (!F(st).elig.length) return go({ phase: 'confirmScheme' })
+      return st.existing ? go({ phase: 'isNew', existing: false }) : go({ phase: 'elig', eligIdx: F(st).elig.length - 1 })
+    }
+    if (st.phase === 'elig' && st.eligIdx === 0) return go({ phase: 'isNew' })
     if (st.phase === 'elig' && st.eligIdx > 0) return go({ eligIdx: st.eligIdx - 1 })
-    if (st.phase === 'elig' || st.phase === 'confirmScheme' || st.phase === 'offerOldAge') return go({ phase: 'intent', scheme: null })
+    if (st.phase === 'elig' || st.phase === 'confirmScheme' || st.phase === 'offerOldAge' || st.phase === 'isNew') return go({ phase: 'intent', scheme: null })
     if (st.phase === 'docs') return go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' })
     if (st.phase === 'review') return F(st).queue ? go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' }) : go({ phase: 'docs' })
     if (st.phase === 'office') return go({ phase: 'review' })
@@ -327,7 +336,7 @@ function Saathi() {
     track('scheme')
     const name = cfgRef.current.schemes[id].name[st.lang] + '.'
     if (!F(st).elig.length) return go({ scheme: id, phase: 'consent' }, name)
-    return go({ scheme: id, phase: 'elig', eligIdx: 0 }, `${name} ${t('eligIntro', st.lang)}`)
+    return go({ scheme: id, phase: 'isNew' }, name)
   }
 
   const editField = (id) => {
@@ -357,7 +366,8 @@ function Saathi() {
     set({ phase: 'submitting' })
     setVoice('thinking')
     try {
-      const { id, visit } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs, consent: !!st.consent, office_id: officeId || null })
+      const { id, visit } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs, consent: !!st.consent, office_id: officeId || null,
+        registration: F(st).elig.length ? (st.existing ? 'existing' : 'new') : null })
       track('submitted', { ms: Date.now() - startedAt.current })
       set({ phase: 'done', appId: id, status: 'prepared', visit })
       setVoice('idle')
@@ -494,9 +504,9 @@ function Saathi() {
     )
   }
 
-  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, offerOldAge: 1, consent: 1, ineligible: 1, field: 2, docs: 3, review: 4, office: 4, submitting: 4, done: 5, track: 5 }[s.phase]
+  const stepIdx = { intent: 0, confirmScheme: 0, isNew: 1, elig: 1, offerOldAge: 1, consent: 1, ineligible: 1, field: 2, docs: 3, review: 4, office: 4, submitting: 4, done: 5, track: 5 }[s.phase]
   const lastSaathi = [...log].reverse().find((m) => m.who === 'saathi')
-  const yesNo = ['confirmScheme', 'elig', 'offerOldAge', 'consent', 'review', 'office'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
+  const yesNo = ['confirmScheme', 'isNew', 'elig', 'offerOldAge', 'consent', 'review', 'office'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
 
   return (
     <div className="shell">

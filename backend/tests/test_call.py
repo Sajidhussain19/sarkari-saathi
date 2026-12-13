@@ -9,8 +9,17 @@ from app.main import app
 AADHAAR = "234123412346"  # passes the Verhoeff check
 
 
-def run(sid, text="", digits=""):
+def raw(sid, text="", digits=""):
     return asyncio.run(call.turn(sid, text, digits, allow_llm=False))
+
+
+def run(sid, text="", digits=""):
+    """One caller turn. The older pension tests are about other things, so when Saathi asks
+    'is this a new registration?' they answer yes (new) automatically; the tests below check that step."""
+    r = raw(sid, text, digits)
+    if r.get("phase") == "isNew":
+        r = raw(sid, digits="1")
+    return r
 
 
 def test_aadhaar_fixture_is_valid():
@@ -510,9 +519,29 @@ def test_menu_first_then_ration_questions():
 def test_menu_by_saying_the_number_and_pension_gets_eligibility():
     sid = call.start("sim")["session"]
     run(sid, digits="3")
-    r = run(sid, "two")
-    assert r["phase"] == "elig" and r["say"].startswith("Old-age Pension. First, three quick questions.")
+    r = raw(sid, "two")
+    assert r["phase"] == "isNew" and r["say"].startswith("Old-age Pension. Is this a new registration?")
+    r = raw(sid, digits="1")
+    assert r["phase"] == "elig" and r["say"].startswith("First, three quick questions.")
     sid = call.start("kiosk")["session"]
     run(sid, digits="1")
     r = run(sid, "राशन आवेदन")
     assert r["phase"] == "confirmScheme" and "राशन आवेदन" in r["say"]
+
+
+def test_existing_pensioner_skips_eligibility_new_one_gets_it():
+    sid = call.start("sim")["session"]
+    raw(sid, digits="3")
+    r = raw(sid, digits="2")  # old-age pension
+    assert r["phase"] == "isNew"
+    r = raw(sid, digits="2")  # no: already registered
+    assert r["phase"] == "consent" and "already registered" in r["say"]
+    r = raw(sid, digits="1")
+    assert r["phase"] == "field" and r["field"]["id"] == "full_name"
+    # back from the details goes to consent, then to the new/existing question
+    raw(sid, digits="*")
+    assert raw(sid, digits="*")["phase"] == "isNew"
+    sid2 = call.start("sim")["session"]
+    raw(sid2, digits="3"); raw(sid2, digits="3")  # disability pension
+    r = raw(sid2, digits="1")  # yes: new registration
+    assert r["phase"] == "elig" and "certificate" in r["say"]

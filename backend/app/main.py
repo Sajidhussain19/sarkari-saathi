@@ -74,6 +74,7 @@ class ApplicationIn(BaseModel):
     docs: dict[str, str] = {}  # doc_id -> data URL (jpeg)
     consent: bool = False
     office_id: str | None = None
+    registration: str | None = None  # pensions: "new" or "existing"
 
 
 class CallStartIn(BaseModel):
@@ -194,6 +195,8 @@ async def create_application(body: ApplicationIn, request: Request):
         return JSONResponse({"errors": errors}, status_code=422)
     if _allow_paid(request):
         clean = await nlu.add_english_spellings(clean, {f["id"]: f["type"] for f in scheme_fields(body.scheme)})
+    if body.registration in ("new", "existing"):
+        clean["registration"] = {"value": body.registration, "value_en": None}
     app_id = store.create(body.lang, body.scheme, clean, list(body.docs), channel="web", consent=True, office_id=body.office_id)
     for doc_id, url in body.docs.items():
         m = re.match(r"data:image/\w+;base64,(.+)", url or "")
@@ -307,7 +310,8 @@ def operator_get(app_id: str, request: Request):
     return {"id": a["id"], "scheme": a["scheme"], "scheme_name": SCHEMES[a["scheme"]]["name"], "lang": a["lang"],
             "channel": a.get("channel") or "web", "status": a["status"], "reason": a["reason"],
             "portal_ref": a.get("portal_ref"), "created": a["created"], "consent": bool(a.get("consent_at")),
-            "fields": fields, "documents": docs, "visit": store.visit_info(a, "en")}
+            "fields": fields, "documents": docs, "visit": store.visit_info(a, "en"),
+            "registration": (a["data"].get("registration") or {}).get("value")}
 
 
 @app.get("/api/operator/applications/{app_id}/docs/{doc_id}")

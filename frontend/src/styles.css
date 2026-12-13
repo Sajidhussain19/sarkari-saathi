@@ -531,3 +531,6 @@ li.filled .fval { animation: pop .45s ease; }
 .stage > * { min-width: 0; }
 .text-fallback input { min-width: 0; }
 @media (min-width: 900px) { .stage { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); } }
+.op-reg { display: inline-block; border-radius: 999px; padding: 6px 14px; font-weight: 700; margin: 10px 0 0; }
+.op-reg.new { background: #dcfce7; color: #14532d; }
+.op-reg.existing { background: #e0e7ff; color: #312e81; }

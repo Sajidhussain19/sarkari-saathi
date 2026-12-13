@@ -216,6 +216,20 @@ T = {
         "te": "మీ రేషన్ టోకెన్ సిద్ధంగా ఉంది. క్యూలో మీ నంబర్ {q}. {shop}కి రండి: {when}. ధన్యవాదాలు.",
         "en": "Your ration token is ready. Your number in the queue is {q}. Please come to {shop} {when}. Thank you.",
     },
+    # Pensions: new registration gets the eligibility check; an existing pensioner goes straight to the details.
+    "isNew": {
+        "hi": "क्या यह नया पंजीकरण है? पहली बार आवेदन कर रहे हैं तो हाँ कहिए। अगर पहले से पेंशन मिलती है, तो ना कहिए।",
+        "te": "ఇది కొత్త నమోదా? మొదటిసారి దరఖాస్తు చేస్తుంటే అవును అనండి. ఇప్పటికే పింఛను వస్తుంటే కాదు అనండి.",
+        "en": "Is this a new registration? Say yes if you are applying for the first time. Say no if you already get this pension.",
+    },
+    "consentExisting": {
+        "hi": "ठीक है, आप पहले से पंजीकृत हैं। अब मैं आपका विवरण पूछूँगी: नाम, आधार और बैंक की जानकारी। यह सिर्फ़ दफ़्तर को दिखेगी, "
+              "और आधार का पूरा नंबर हम नहीं रखते। क्या आप तैयार हैं?",
+        "te": "సరే, మీరు ఇప్పటికే నమోదై ఉన్నారు. ఇప్పుడు మీ వివరాలు అడుగుతాను: పేరు, ఆధార్, బ్యాంక్ వివరాలు. ఇవి ఆఫీసుకు మాత్రమే కనిపిస్తాయి, "
+              "పూర్తి ఆధార్ నంబర్ మేము దాచుకోము. సిద్ధమా?",
+        "en": "Okay, you are already registered. Now I will ask your details: name, Aadhaar and bank details. Only the office sees them, "
+              "and we never keep your full Aadhaar number. Shall we start?",
+    },
 }
 
 # Same meaning as the web app's error messages, worded for the phone.
