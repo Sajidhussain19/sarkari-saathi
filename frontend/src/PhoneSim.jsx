@@ -22,7 +22,7 @@ async function sayMixed(text, lang, cloud) {
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
 
-export default function PhoneSim({ embedded = false }) {
+export default function PhoneSim() {
   const [cloud, setCloud] = useState(false)
   const [call, setCall] = useState(null) // last engine reply
   const [state, setState] = useState('idle') // idle | ringing | speaking | listening | thinking | ended
@@ -117,7 +117,9 @@ export default function PhoneSim({ embedded = false }) {
   const live = call && !['idle', 'ended'].includes(state)
   const voiceOk = browserCanListen || (cloud && canRecord)
 
-  const phone = (
+  return (
+    <div className="phone-page">
+      <a className="link back" href="/">← Sarkari Saathi</a>
       <div className="phone">
         <div className="phone-screen">
           <p className="phone-carrier">📶 Saathi helpline · demo</p>
@@ -143,22 +145,6 @@ export default function PhoneSim({ embedded = false }) {
             : <button type="button" className="phone-hang" onClick={hangUp} aria-label="Hang up">📞</button>}
         </div>
       </div>
-  )
-  const realForm = outbound && (
-    <form className="phone-real" onSubmit={(e) => { e.preventDefault(); callReal() }}>
-      <b>📲 Try it on a real phone</b>
-      <span>Saathi calls an approved test number. Answer and apply by voice or keypad.</span>
-      <div><input value={realNum} onChange={(e) => setRealNum(e.target.value)} placeholder="Mobile number" inputMode="tel" aria-label="Mobile number to call" />
-        <button className="primary" type="submit" disabled={realNum.replace(/\D/g, '').length < 10}>Call me</button></div>
-      {realMsg && <span>{realMsg}</span>}
-    </form>
-  )
-  if (embedded) return <div className="phone-embedded">{phone}{realForm}</div>
-
-  return (
-    <div className="phone-page">
-      <a className="link back" href="/">← Sarkari Saathi</a>
-      {phone}
 
       <aside className="phone-side">
         <h1>Any phone. No app. No reading.</h1>
@@ -169,7 +155,15 @@ export default function PhoneSim({ embedded = false }) {
           <li>Ask “what does that mean?” at any question</li>
           <li>Say “no, it's sixty-two” to correct an answer</li>
         </ul>
-        {realForm}
+        {outbound && (
+          <form className="phone-real" onSubmit={(e) => { e.preventDefault(); callReal() }}>
+            <b>📲 Try it on a real phone</b>
+            <span>Saathi calls an approved test number. Answer and apply by voice or keypad.</span>
+            <div><input value={realNum} onChange={(e) => setRealNum(e.target.value)} placeholder="Mobile number" inputMode="tel" aria-label="Mobile number to call" />
+              <button className="primary" type="submit" disabled={realNum.replace(/\D/g, '').length < 10}>Call me</button></div>
+            {realMsg && <span>{realMsg}</span>}
+          </form>
+        )}
         {!voiceOk && <p className="warn">Voice needs Chrome with a microphone. Keys still work after you start the call.</p>}
         {call?.end && call.app_id && (
           <div className="phone-result">

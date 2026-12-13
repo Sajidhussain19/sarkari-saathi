@@ -4,7 +4,7 @@
 
 ## Before judging (10 minutes earlier)
 
-1. Open these tabs: **`/demo` on the projector** (her phone + the shop's live screen on one page), `/kiosk`, `/operator` (shop/office desk).
+1. Open these tabs: `/live` (projector), `/call` (phone), `/kiosk`, `/operator` (shop/office desk).
 2. Check the desk shows the 3 samples: two ration families at shop **2104** (#1, #2) and **Lakshmamma's old-age pension** (kiosk, Guntur). If not, the server restarted; reload and they reappear.
 3. Phone: on `/call`, **Call me** to a verified number, or use the on-screen keypad. Headset or phone on speaker.
 4. Keep the backup video downloaded.
@@ -17,10 +17,10 @@
 **0:20 Solution (15 sec).**
 "Sarkari Saathi lets her do it by talking: on any basic phone, at a talking kiosk in the office, or on a smartphone. One conversation engine, three channels, in Telugu, Hindi and English."
 
-**0:35 Live: her ration, by phone call (60 sec).** Projector on **`/demo`**: tap the green call button on the phone (or use **Call me** below it for a real call).
+**0:35 Live: her ration, by phone call (60 sec).** Projector on `/live`.
 - Press **2** (Telugu). Saathi asks: *which application are you here for?* Press **1**: "రేషన్ దరఖాస్తు".
 - Say yes, then the 4 answers: shop **"రెండు ఒకటి సున్నా నాలుగు"**, card number (any digits), head of family **"రామయ్య"**, who collects **"లక్ష్మమ్మ"**. Each one is read back; press 1.
-- **Point at the right side of `/demo`:** the shop's screen fills as she speaks. *"Every number goes through our own parser, not the AI. Telugu, romanised or English digits all work."*
+- **Point at `/live`:** the form fills as she speaks. *"Every number goes through our own parser, not the AI. Telugu, romanised or English digits all work."*
 - The result: **queue number 3, "come today around 4:10 PM"**, and an SMS on a real call. *"Instead of a morning in the line: a number and a time."*
 
 **1:35 Same engine: her pension (40 sec).** On `/kiosk`, choose తెలుగు → **2 · Old-age pension**:
