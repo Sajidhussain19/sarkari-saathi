@@ -237,6 +237,8 @@ def application_pdf(app_id: str, request: Request):
     a = store.get(app_id)
     if not a:
         raise HTTPException(404, "not found")
+    if a["scheme"] == "ration_card":
+        a = _masked_card(a)
     return Response(render_pdf(a, _base_url(request)), media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{a["id"]}.pdf"'})
 
@@ -275,8 +277,18 @@ def admin_status(app_id: str, body: StatusIn, request: Request):
 
 
 # ------------------------------------------------------------ operator (MeeSeva / CSC counter)
+def _masked_card(a):
+    data = a["data"]
+    card = data.get("ration_card_no")
+    if not card:
+        return a
+    number = str(card.get("value") or "")
+    masked = "XXXX " + number[-4:] if len(number) > 4 else "XXXX"
+    return {**a, "data": {**data, "ration_card_no": {**card, "value": masked, "value_en": None}}}
+
+
 def _operator_ok(request: Request):
-    token = (os.getenv("OPERATOR_TOKEN", "") or os.getenv("ADMIN_TOKEN", "")).strip()
+    token = os.getenv("OPERATOR_TOKEN", "").strip() or os.getenv("ADMIN_TOKEN", "").strip()
     if token and request.query_params.get("token") != token and request.headers.get("x-operator-token") != token:
         raise HTTPException(401, "operator token required")
 
@@ -306,6 +318,8 @@ def operator_get(app_id: str, request: Request):
     a = store.get(app_id)
     if not a:
         raise HTTPException(404, "not found")
+    if not (os.getenv("OPERATOR_TOKEN", "").strip() or os.getenv("ADMIN_TOKEN", "").strip()):
+        a = _masked_card(a)
     from .schemes import scheme_docs
     fields = [{"id": f["id"], "type": f["type"], "label": f["label"], "value": (a["data"].get(f["id"]) or {}).get("value"),
                "value_en": (a["data"].get(f["id"]) or {}).get("value_en")} for f in scheme_fields(a["scheme"])]
