@@ -361,3 +361,7 @@ li.filled .fval { animation: pop .45s ease; }
 .kiosk-hoodpanel { background: #fff; border-radius: 28px; box-shadow: var(--shadow); padding: 18px 20px; align-self: start; display: grid; gap: 8px; max-height: 80vh; overflow: auto; }
 .kiosk-hoodpanel h2 { margin: 0; font-size: 20px; color: var(--brand-2); }
 .kiosk-hoodpanel p { margin: 0; font-size: 14px; color: var(--muted); }
+.phone-real { display: grid; gap: 6px; background: #ecfeff; border: 1px solid #99f6e4; border-radius: 16px; padding: 12px 14px; margin: 10px 0; }
+.phone-real span { font-size: 14px; color: var(--muted); }
+.phone-real div { display: flex; gap: 8px; flex-wrap: wrap; }
+.phone-real input { flex: 1; min-width: 160px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); }

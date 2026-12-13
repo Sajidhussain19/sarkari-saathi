@@ -37,7 +37,41 @@ def _creds():
 
 
 def configured() -> dict:
-    return {"twilio": bool(_creds()), "sms": bool(_creds() and os.getenv("TWILIO_FROM", "").strip())}
+    return {"twilio": bool(_creds()), "sms": bool(_creds() and os.getenv("TWILIO_FROM", "").strip()),
+            "outbound": bool(_creds() and os.getenv("TWILIO_FROM", "").strip() and _allowlist())}
+
+
+def _norm(num: str) -> str:
+    d = "".join(ch for ch in str(num) if ch.isdigit())
+    if len(d) == 10:
+        d = "91" + d
+    return "+" + d
+
+
+def _allowlist() -> set[str]:
+    """Only these numbers can be called by the 'call my phone' test (env CALL_ALLOWLIST, comma separated).
+    Stops anyone from using the demo to ring arbitrary numbers or run up costs."""
+    return {_norm(x) for x in os.getenv("CALL_ALLOWLIST", "").split(",") if x.strip()}
+
+
+def outbound_call(to: str, base: str) -> tuple[bool, str]:
+    """Saathi rings a real phone; when answered, the normal phone conversation starts."""
+    creds, sender = _creds(), os.getenv("TWILIO_FROM", "").strip()
+    if not creds or not sender:
+        return False, "phone line not configured"
+    num = _norm(to)
+    if num not in _allowlist():
+        return False, "number not on the test list"
+    try:
+        r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{creds[0]}/Calls.json", auth=creds, timeout=15,
+                       data={"To": num, "From": sender, "Url": f"{base}/api/call/twilio/voice", "Method": "POST"})
+        if r.status_code in (200, 201):
+            return True, "calling"
+        log.warning("outbound call failed: %s %s", r.status_code, r.text[:200])
+        return False, f"provider said {r.status_code}"
+    except Exception as e:
+        log.warning("outbound call error: %s", e)
+        return False, "could not reach the phone provider"
 
 
 def audio(key: str) -> bytes | None:

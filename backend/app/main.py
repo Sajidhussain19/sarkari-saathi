@@ -85,6 +85,10 @@ class CallTurnIn(BaseModel):
     digits: str = Field("", max_length=40)
 
 
+class CallMeIn(BaseModel):
+    to: str = Field(min_length=10, max_length=16)
+
+
 class OperatorSubmitIn(BaseModel):
     portal_ref: str = Field(min_length=3, max_length=60)
 
@@ -334,6 +338,17 @@ def call_start(body: CallStartIn):
 @app.post("/api/call/turn")
 async def call_turn(body: CallTurnIn, request: Request):
     return await call.turn(body.session, body.text, body.digits, allow_llm=_allow_paid(request))
+
+
+@app.post("/api/call/twilio/outbound")
+def twilio_outbound(body: CallMeIn, request: Request):
+    """'Call my phone': test the real phone line on an approved number."""
+    if not _allow_paid(request):
+        raise HTTPException(429, "too many requests")
+    ok, msg = telephony.outbound_call(body.to, _base_url(request))
+    if not ok:
+        raise HTTPException(400, msg)
+    return {"ok": True, "status": msg}
 
 
 @app.get("/api/call/audio/{key}.wav")

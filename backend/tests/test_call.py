@@ -353,3 +353,23 @@ def test_samples_seeded_only_into_an_empty_desk(tmp_path, monkeypatch):
     finally:
         monkeypatch.undo()
         importlib.reload(st)
+
+
+def test_outbound_call_only_to_allowlisted_numbers(monkeypatch):
+    from app import telephony
+    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "AC123")
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "tok")
+    monkeypatch.setenv("TWILIO_FROM", "+15550001111")
+    monkeypatch.setenv("CALL_ALLOWLIST", "9000000001, +919000000002")
+    calls = []
+
+    class R:
+        status_code = 201
+        text = ""
+    monkeypatch.setattr(telephony.httpx, "post", lambda url, **kw: calls.append((url, kw["data"])) or R())
+    assert client.post("/api/call/twilio/outbound", json={"to": "9123456789"}).status_code == 400
+    assert not calls
+    r = client.post("/api/call/twilio/outbound", json={"to": "90000 00001"})
+    assert r.status_code == 200 and calls[0][1]["To"] == "+919000000001"
+    assert calls[0][1]["Url"].endswith("/api/call/twilio/voice")
+    assert client.get("/api/health").json()["phone"]["outbound"] is True

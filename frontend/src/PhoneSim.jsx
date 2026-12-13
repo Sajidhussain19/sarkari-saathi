@@ -33,6 +33,17 @@ export default function PhoneSim() {
   const ref = useRef({ call: null, keys: '', run: 0, listener: null })
 
   useEffect(() => { fetch('/api/config').then((r) => r.json()).then((c) => setCloud(!!c.providers?.sarvam)).catch(() => {}) }, [])
+  // Real phone line test: Saathi rings an approved number (only when a phone provider is configured).
+  const [outbound, setOutbound] = useState(false)
+  const [realNum, setRealNum] = useState('')
+  const [realMsg, setRealMsg] = useState('')
+  useEffect(() => { fetch('/api/health').then((r) => r.json()).then((h) => setOutbound(!!h.phone?.outbound)).catch(() => {}) }, [])
+  const callReal = async () => {
+    setRealMsg('Calling…')
+    const r = await fetch('/api/call/twilio/outbound', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: realNum }) })
+    const j = await r.json().catch(() => ({}))
+    setRealMsg(r.ok ? '📲 Your phone should ring now. Answer it and talk to Saathi.' : `Could not call: ${j.detail || r.status}`)
+  }
   useEffect(() => {
     if (!call || state === 'ended' || state === 'idle') return undefined
     const i = setInterval(() => setSecs((x) => x + 1), 1000)
@@ -143,6 +154,15 @@ export default function PhoneSim() {
           <li>Ask “what does that mean?” at any question</li>
           <li>Say “no, it's sixty-two” to correct an answer</li>
         </ul>
+        {outbound && (
+          <form className="phone-real" onSubmit={(e) => { e.preventDefault(); callReal() }}>
+            <b>📲 Try it on a real phone</b>
+            <span>Saathi calls an approved test number. Answer and apply by voice or keypad.</span>
+            <div><input value={realNum} onChange={(e) => setRealNum(e.target.value)} placeholder="Mobile number" inputMode="tel" aria-label="Mobile number to call" />
+              <button className="primary" type="submit" disabled={realNum.replace(/\D/g, '').length < 10}>Call me</button></div>
+            {realMsg && <span>{realMsg}</span>}
+          </form>
+        )}
         {!voiceOk && <p className="warn">Voice needs Chrome with a microphone. Keys still work after you start the call.</p>}
         {call?.end && call.app_id && (
           <div className="phone-result">
