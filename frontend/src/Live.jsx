@@ -19,7 +19,7 @@ function elapsed(from, now) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function Live() {
+export default function Live({ embedded = false }) {
   const params = new URLSearchParams(window.location.search)
   const [token, setToken] = useState(() => params.get('token') || sessionStorage.getItem('op.token') || '')
   const [data, setData] = useState(null)
@@ -48,13 +48,13 @@ export default function Live() {
   const others = list.filter((x) => x !== main)
 
   return (
-    <div className="live">
-      <header className="live-top">
+    <div className={`live ${embedded ? 'live-embedded' : ''}`}>
+      {!embedded && <header className="live-top">
         <Logo />
         <span className="live-dot">● LIVE</span>
         <span className="live-title">Office screen — the form fills itself while the person talks</span>
         <a className="live-link" href={`/operator${token ? `?token=${encodeURIComponent(token)}` : ''}`}>Officer's desk →</a>
-      </header>
+      </header>}
 
       {needToken && (
         <form className="op-find live-token" onSubmit={(e) => { e.preventDefault(); sessionStorage.setItem('op.token', token); setNeedToken(false) }}>
@@ -91,13 +91,23 @@ export default function Live() {
               </div>
             )}
 
-            {main.app_id && (
+            {main.app_id && main.visit?.queue_no && (
+              <div className="live-queue">
+                <div className="live-qbig"><small>Queue number</small>#{main.visit.queue_no}</div>
+                <div className="live-qinfo">
+                  <b>🕐 Come {main.visit.when_en}</b>
+                  <span>🏪 {main.visit.office.name_en} · token {main.app_id}</span>
+                  <span>✅ Sent to the ration shop. No standing in the line.</span>
+                </div>
+              </div>
+            )}
+            {main.app_id && !main.visit?.queue_no && (
               <div className="live-done">
                 ✅ Sent to the officer's desk · Token <b>{main.app_id}</b>
                 <a href={`/operator?id=${main.app_id}${token ? `&token=${encodeURIComponent(token)}` : ''}`}>Open at desk →</a>
               </div>
             )}
-            {main.visit && (
+            {main.visit && !main.visit.queue_no && (
               <div className="live-done live-visit">{main.visit.queue_no ? <>🎫 Queue <b className="live-q-no">#{main.visit.queue_no}</b> · </> : '🗓 '}Comes <b>{main.visit.when_en}</b> · {main.visit.queue_no ? '🏪' : '📍'} {main.visit.office.name_en}</div>
             )}
             {main.checked && (
@@ -153,7 +163,7 @@ export default function Live() {
           )}
         </main>
       )}
-      <p className="live-foot">Aadhaar shows only the last 4 digits · caller number masked · nothing here is stored beyond the application</p>
+      {!embedded && <p className="live-foot">Aadhaar shows only the last 4 digits · caller number masked · nothing here is stored beyond the application</p>}
     </div>
   )
 }

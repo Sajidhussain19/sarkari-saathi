@@ -534,3 +534,30 @@ li.filled .fval { animation: pop .45s ease; }
 .op-reg { display: inline-block; border-radius: 999px; padding: 6px 14px; font-weight: 700; margin: 10px 0 0; }
 .op-reg.new { background: #dcfce7; color: #14532d; }
 .op-reg.existing { background: #e0e7ff; color: #312e81; }
+
+/* ---------- /demo: one projector screen ---------- */
+.stage-page { min-height: 100dvh; display: flex; flex-direction: column; gap: 12px; padding: 14px 20px; background:
+  radial-gradient(900px 400px at 0% 0%, #ccfbf1 0, transparent 60%), radial-gradient(900px 400px at 100% 0%, #ede9fe 0, transparent 60%), #fffbf5; }
+.stage-story { display: grid; grid-template-columns: auto 1fr 1fr 1.2fr; gap: 12px; align-items: stretch; }
+.story-step { display: flex; gap: 12px; align-items: center; border-radius: 18px; padding: 10px 16px; color: #fff; box-shadow: 0 8px 20px rgb(0 0 0 / 10%); }
+.story-step i { font-style: normal; font-size: 34px; }
+.story-step span { display: flex; flex-direction: column; font-size: 16px; line-height: 1.25; }
+.story-step b { font-size: 20px; }
+.s-before { background: linear-gradient(135deg, #0f766e, #0e7490); }
+.s-pain { background: linear-gradient(135deg, #b91c1c, #f97316); }
+.s-after { background: linear-gradient(135deg, #16a34a, #6d28d9); }
+.stage-main { flex: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 18px; align-items: start; }
+.stage-label { margin: 0 0 6px; font-weight: 800; color: #44403c; letter-spacing: .3px; }
+.phone-embedded { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.phone-embedded .phone-real { width: 100%; }
+.live-embedded { min-height: 0; padding: 0; background: none; }
+.live-embedded .live-empty { padding: 60px 0; }
+.stage-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.stage-foot span { background: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 15px; box-shadow: var(--shadow); }
+@media (max-width: 1000px) { .stage-story { grid-template-columns: 1fr; } .stage-main { grid-template-columns: 1fr; } }
+.live-queue { display: flex; gap: 22px; align-items: center; border-radius: 22px; padding: 16px 22px; margin-bottom: 12px; color: #fff;
+  background: linear-gradient(135deg, #16a34a, #0d9488 55%, #2563eb); box-shadow: 0 14px 30px rgb(13 148 136 / 30%); animation: live-in .6s ease; }
+.live-qbig { font-size: 96px; font-weight: 900; line-height: .95; display: flex; flex-direction: column; align-items: center; min-width: 170px; }
+.live-qbig small { font-size: 16px; font-weight: 700; opacity: .9; letter-spacing: 1px; text-transform: uppercase; }
+.live-qinfo { display: flex; flex-direction: column; gap: 6px; font-size: 20px; }
+.live-qinfo b { font-size: 28px; }
