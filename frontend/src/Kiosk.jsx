@@ -15,6 +15,7 @@ const UI = {
   yes: { hi: 'हाँ', te: 'అవును', en: 'Yes' },
   no: { hi: 'ना', te: 'కాదు', en: 'No' },
   repeat: { hi: 'दोबारा सुनें', te: 'మళ్ళీ వినండి', en: 'Hear again' },
+  checkStatus: { hi: 'मेरा आवेदन कहाँ तक पहुँचा?', te: 'నా దరఖాస్తు స్థితి', en: 'Check my application' },
   back: { hi: 'पीछे', te: 'వెనక్కి', en: 'Back' },
   help: { hi: 'मतलब समझाइए', te: 'అర్థం చెప్పండి', en: 'What does it mean?' },
   speak: { hi: 'बोलिए', te: 'మాట్లాడండి', en: 'Speak' },
@@ -208,6 +209,7 @@ export default function Kiosk() {
               )}
               <div className="kiosk-tools">
                 {canVoice && <button type="button" className="kiosk-btn mic" onClick={() => { stopSpeaking(); listenOnce() }} disabled={mode === 'listening'}>🎤 {t('speak')}</button>}
+                {r.phase === 'intent' && <button type="button" className="kiosk-btn" onClick={() => send({ digits: '9' })}>🔎 {t('checkStatus')}</button>}
                 <button type="button" className="kiosk-btn" onClick={() => send({ digits: '0' })}>🔁 {t('repeat')}</button>
                 {f && f.sub === 'ask' && <button type="button" className="kiosk-btn" onClick={() => send({ text: HELP_PHRASE[lang] })}>❓ {t('help')}</button>}
                 <button type="button" className="kiosk-btn" onClick={() => send({ digits: '*' })}>⬅ {t('back')}</button>

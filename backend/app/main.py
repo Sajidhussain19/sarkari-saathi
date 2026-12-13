@@ -329,6 +329,13 @@ def _base_url(request: Request) -> str:
     return f"{proto}://{host}"
 
 
+@app.get("/api/call/live")
+def call_live(request: Request):
+    """The office's live screen: calls and kiosk sessions in progress (Aadhaar and caller number masked)."""
+    _operator_ok(request)
+    return {"live": call.live(), "now": time.time()}
+
+
 @app.post("/api/call/start")
 def call_start(body: CallStartIn):
     """In-browser phone simulator: same engine as the real phone line."""

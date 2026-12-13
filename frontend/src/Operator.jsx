@@ -83,7 +83,7 @@ export default function Operator() {
 
   return (
     <div className="operator">
-      <header className="top"><Logo small /><h1>Officer's desk · MeeSeva / CSC</h1></header>
+      <header className="top"><Logo small /><h1>Officer's desk · MeeSeva / CSC</h1><a className="op-live" href={`/live${q}`}>📺 Live calls</a></header>
 
       <form className="op-find" onSubmit={(e) => { e.preventDefault(); load() }}>
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="SS-1234-5678" aria-label="Application number" />

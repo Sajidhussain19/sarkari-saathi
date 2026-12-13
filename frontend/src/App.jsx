@@ -6,6 +6,7 @@ import Admin from './Admin.jsx'
 import Operator from './Operator.jsx'
 import PhoneSim from './PhoneSim.jsx'
 import Kiosk from './Kiosk.jsx'
+import Live from './Live.jsx'
 import QRCode from 'qrcode'
 
 const SAVE_KEY = 'saathi.v1'
@@ -35,6 +36,7 @@ export default function App() {
   if (window.location.pathname.startsWith('/operator')) return <Operator />
   if (window.location.pathname.startsWith('/call')) return <PhoneSim />
   if (window.location.pathname.startsWith('/kiosk')) return <Kiosk />
+  if (window.location.pathname.startsWith('/live')) return <Live />
   return <Saathi />
 }
 

@@ -373,3 +373,69 @@ def test_outbound_call_only_to_allowlisted_numbers(monkeypatch):
     assert r.status_code == 200 and calls[0][1]["To"] == "+919000000001"
     assert calls[0][1]["Url"].endswith("/api/call/twilio/voice")
     assert client.get("/api/health").json()["phone"]["outbound"] is True
+
+
+def _filed_app(lang="te"):
+    return store.create(lang, "old_age_pension", {"full_name": {"value": "లక్ష్మమ్మ", "value_en": "Lakshmamma"}}, [], channel="phone")
+
+
+def test_status_check_by_keypad_reads_status_in_telugu():
+    app_id = _filed_app()
+    sid = call.start("sim")["session"]
+    run(sid, digits="2")
+    r = run(sid, digits="9")
+    assert r["phase"] == "status" and r["expect"] == "number"
+    r = run(sid, digits=app_id[3:].replace("-", "") + "#")
+    assert r["end"] and "లక్ష్మమ్మ" in r["say"] and "సిద్ధంగా" in r["say"]
+    assert call.get(sid)["checked"] == {"id": app_id, "status": "prepared"}
+
+
+def test_status_check_by_voice_after_filing_english():
+    app_id = _filed_app("en")
+    store.set_status(app_id, "approved", None)
+    sid = call.start("sim")["session"]
+    run(sid, "English")
+    r = run(sid, "where is my application status")
+    assert r["phase"] == "status"
+    spoken_digits = " ".join(app_id[3:].replace("-", ""))
+    r = run(sid, spoken_digits)
+    assert r["end"] and "approved" in r["say"] and "Lakshmamma" in r["say"]
+
+
+def test_status_check_unknown_token_retries_then_gives_up():
+    sid = call.start("sim")["session"]
+    run(sid, digits="3")
+    run(sid, digits="9")
+    r = run(sid, digits="11112222#")
+    assert not r["end"] and "could not find" in r["say"]
+    r = run(sid, digits="123#")
+    assert not r["end"]
+    r = run(sid, digits="11112222#")
+    assert r["end"] and "counter" in r["say"]
+
+
+def test_live_view_shows_progress_with_aadhaar_masked():
+    sid = call.start("kiosk")["session"]
+    run(sid, digits="3")
+    run(sid, "I need old age pension")
+    for _ in range(5):  # confirm scheme, 3 eligibility questions, consent
+        run(sid, digits="1")
+    run(sid, "Lakshmamma"); run(sid, digits="1")
+    live = {x["id"]: x for x in call.live()}[sid[-6:]]
+    assert live["channel"] == "kiosk" and live["phase"] == "field"
+    assert live["filled"][0]["value"] == "Lakshmamma" and live["current"]["index"] == 1
+    # Walk to the Aadhaar field and check it never appears in full in the live feed.
+    s = call.get(sid)
+    aid = [i for i, f in enumerate(call._fields(s)) if f["type"] == "aadhaar"][0]
+    s["field"], s["sub"] = aid, "ask"
+    run(sid, digits=AADHAAR + "#")
+    blob = str(client.get("/api/call/live").json())
+    assert AADHAAR not in blob and "XXXX XXXX 2346" in blob
+    run(sid, digits="1")
+    assert AADHAAR not in str(client.get("/api/call/live").json())
+
+
+def test_live_view_needs_operator_token(monkeypatch):
+    monkeypatch.setenv("OPERATOR_TOKEN", "s3cret")
+    assert client.get("/api/call/live").status_code == 401
+    assert client.get("/api/call/live?token=s3cret").status_code == 200

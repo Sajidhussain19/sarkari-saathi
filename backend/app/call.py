@@ -24,6 +24,9 @@ MAX_SILENCE = 3
 NUMERIC = ("phone", "aadhaar", "account", "age")
 _TE = re.compile(r"[ఀ-౿]")
 _DEVA = re.compile(r"[ऀ-ॿ]")
+# "Where is my application?" in the caller's words.
+_STATUS_WORDS = ("status", "my application", "check application", "token", "स्थिति", "स्टेटस", "कहाँ तक", "कहां तक",
+                 "मेरा आवेदन", "टोकन", "స్థితి", "స్టేటస్", "నా దరఖాస్తు", "టోకెన్", "ఎక్కడ వరకు")
 
 
 # What the engine checked for each kind of answer, shown in the "under the hood" view.
@@ -88,6 +91,8 @@ def _expect(s) -> str:
         return "lang"
     if p in ("confirmScheme", "elig", "offerOldAge", "consent") or (p == "field" and s["sub"] == "confirm"):
         return "yesno"
+    if p == "status":
+        return "number"
     if p == "field" and _fields(s)[s["field"]]["type"] in NUMERIC:
         return "number"
     return "speech"
@@ -114,6 +119,8 @@ def _question(s) -> str:
         return t("offerOldAge", L)
     if p == "consent":
         return f'{t("consent", L)} {_k(s, "yesKeys")}'
+    if p == "status":
+        return f'{t("statusAsk", L)} {_k(s, "numKeys")}'
     if p == "field":
         f = _fields(s)[s["field"]]
         if s["sub"] == "confirm":
@@ -127,12 +134,15 @@ def _reply(s, say: str, end: bool = False) -> dict:
     s["last"] = say
     s["touched"] = time.time()
     s["log"].append({"who": "saathi", "text": say})
+    if end:
+        s["ended"] = True
     out = {
         "session": s["id"], "say": say, "lang": s["lang"] or "hi", "expect": "none" if end else _expect(s),
         "end": end, "phase": s["phase"], "app_id": s["app_id"],
     }
     if s.get("trace"):
         out["trace"] = s.pop("trace")
+        s["last_trace"] = out["trace"]  # already masked; feeds the live view
     if s["phase"] == "field" and not end:
         f = _fields(s)[s["field"]]
         out["field"] = {"id": f["id"], "type": f["type"], "label": f["label"].get(s["lang"] or "en"), "sub": s["sub"],
@@ -211,7 +221,7 @@ def _back(s) -> dict:
         return _go(s, phase="elig", elig=len(_flow(s)["eligibility"]) - 1)
     if p == "elig" and s["elig"] > 0:
         return _go(s, elig=s["elig"] - 1)
-    if p in ("elig", "confirmScheme", "offerOldAge"):
+    if p in ("elig", "confirmScheme", "offerOldAge", "status"):
         return _go(s, phase="intent", scheme=None)
     return _reply(s, s["last"])
 
@@ -258,6 +268,12 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
         return _back(s)
 
     p = s["phase"]
+    if p == "intent" and _wants_status(text, digits):
+        s["trace"] = _trace(text or f"key {digits}", step="intent", value="check status",
+                            source="keypad" if digits else "rules", ms=_ms(s))
+        return _go(s, phase="status")
+    if p == "status":
+        return _status_answer(s, text, digits)
     if p == "intent":
         if cmd == "help":
             return _reply(s, t("intentUnknown", L))
@@ -364,6 +380,84 @@ async def _field_answer(s, text: str, digits: str, cmd: str | None, allow_llm: b
     s["sub"] = "confirm"
     s["pending"] = {"value": r["value"], "value_en": r.get("value_en")}
     return _reply(s, _question(s))
+
+
+def _wants_status(text: str, digits: str) -> bool:
+    if digits[:1] == "9":
+        return True
+    low = text.lower()
+    return any(w in low for w in _STATUS_WORDS)
+
+
+def _status_answer(s, text: str, digits: str) -> dict:
+    """Read out where an application has reached, from its token number."""
+    L = s["lang"]
+    nums = digits or extract.digits_from_speech(text)
+    app = store.get(f"SS-{nums[:4]}-{nums[4:8]}") if len(nums) == 8 else None
+    s["trace"] = _trace(text or f"keys {digits}", step="token", value=f"SS-{nums[:4]}-{nums[4:8]}" if len(nums) == 8 else nums,
+                        source="keypad" if digits else "rules",
+                        checks=[{"check": "8 digits", "ok": len(nums) == 8}, {"check": "token exists", "ok": bool(app)}], ms=_ms(s))
+    if not app:
+        s["failures"] += 1
+        if s["failures"] >= 3:
+            return _reply(s, t("statusGiveUp", L), end=True)
+        return _reply(s, f'{t("statusNotFound", L)} {_k(s, "numKeys")}')
+    _event(s, "status_check", detail=app["status"])
+    name = app["data"].get("full_name") or {}
+    name = (name.get("value") if L != "en" else (name.get("value_en") or name.get("value"))) or ""
+    s["checked"] = {"id": app["id"], "status": app["status"]}
+    say = t(f'status_{app["status"]}', L, name=name, scheme=SCHEMES[app["scheme"]]["name"][L], id=spoken_id(app["id"]),
+            reason=app.get("reason") or "")
+    return _reply(s, " ".join(say.split()), end=True)
+
+
+# ------------------------------------------------------------------ live view
+_PHASE_EN = {"lang": "Choosing language", "intent": "Saying what they need", "confirmScheme": "Confirming the scheme",
+             "elig": "Eligibility check", "offerOldAge": "Offered old-age pension", "consent": "Consent",
+             "field": "Filling the form", "status": "Checking an application", "done": "Done"}
+
+
+def _mask_caller(c: str | None) -> str | None:
+    d = re.sub(r"\D", "", c or "")
+    return f"•••• {d[-4:]}" if len(d) >= 4 else None
+
+
+def live(window: int = 600) -> list[dict]:
+    """Calls and kiosk sessions happening now, for the office's live screen. Aadhaar masked, caller masked."""
+    now, out = time.time(), []
+    for s in sorted(SESSIONS.values(), key=lambda v: v["touched"], reverse=True):
+        if now - s["touched"] > window or (s["phase"] == "lang" and now - s["touched"] > 90):
+            continue
+        L = s["lang"] or "en"
+        item = {
+            "id": s["id"][-6:], "channel": s["channel"], "lang": s["lang"], "phase": s["phase"],
+            "phase_en": _PHASE_EN.get(s["phase"], s["phase"]), "caller": _mask_caller(s.get("caller")),
+            "started": s["started"], "touched": s["touched"], "ended": bool(s.get("ended")), "app_id": s["app_id"],
+            "checked": s.get("checked"), "heard": None, "current": None, "filled": [], "total": 0,
+        }
+        tr = s.get("last_trace")
+        if tr:
+            item["heard"] = {"text": tr.get("heard"), "value": tr.get("value"), "source": tr.get("source"),
+                             "error": tr.get("error"), "ms": tr.get("ms")}
+        if s["scheme"]:
+            fields = _fields(s)
+            item["scheme"] = SCHEMES[s["scheme"]]["name"]["en"]
+            item["scheme_local"] = SCHEMES[s["scheme"]]["name"].get(L)
+            item["total"] = len(fields)
+            for f in fields:
+                if f["id"] in s["data"]:
+                    d = s["data"][f["id"]]
+                    item["filled"].append({"label": f["label"]["en"], "label_local": f["label"].get(L), "icon": f.get("icon"),
+                                           "value": _display(f["type"], d["value"], L),
+                                           "value_en": None if f["type"] == "aadhaar" else d.get("value_en")})
+            if s["phase"] == "field" and not s.get("ended"):
+                f = fields[s["field"]]
+                pend = s["pending"]["value"] if s["sub"] == "confirm" and s.get("pending") else None
+                item["current"] = {"label": f["label"]["en"], "label_local": f["label"].get(L), "icon": f.get("icon"),
+                                   "sub": s["sub"], "index": s["field"],
+                                   "pending": _display(f["type"], pend, L) if pend is not None else None}
+        out.append(item)
+    return out[:8]
 
 
 async def _finish(s, allow_llm: bool = True) -> dict:

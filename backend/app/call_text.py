@@ -14,20 +14,20 @@ MENU = (
 T = {
     "welcome": {
         "hi": "मैं सरकारी साथी हूँ। मैं फ़ोन पर ही बोलकर आपका पेंशन फ़ॉर्म तैयार कर दूँगी। किसी भी समय दोबारा सुनने के लिए शून्य दबाइए, "
-              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे विधवा पेंशन चाहिए।",
+              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे विधवा पेंशन चाहिए। पहले किया आवेदन देखना हो तो नौ दबाइए।",
         "te": "నేను సర్కారీ సాథీని. ఫోన్‌లో మాట్లాడితేనే మీ పింఛను ఫారం సిద్ధం చేస్తాను. ఎప్పుడైనా మళ్ళీ వినడానికి సున్నా నొక్కండి, "
-              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి.",
+              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి. ఇదివరకు చేసిన దరఖాస్తు స్థితి కోసం తొమ్మిది నొక్కండి.",
         "en": "I am Sarkari Saathi. I will prepare your pension form right here on the phone, just by talking. Press zero any time to hear "
-              "something again, and star to go back. Tell me, what do you need help with? For example, I need a widow pension.",
+              "something again, and star to go back. Tell me, what do you need help with? For example, I need a widow pension. To check an application you already made, press nine.",
     },
     # Kiosk at the office: screen + headphones. Same questions, touch instead of keys.
     "welcomeKiosk": {
         "hi": "नमस्ते, मैं सरकारी साथी हूँ। मैं आपका फ़ॉर्म भर दूँगी, आप बस बोलिए, या स्क्रीन पर बटन दबाइए। हर सवाल स्क्रीन पर लिखा भी दिखेगा। "
-              "बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे वृद्धावस्था पेंशन चाहिए।",
+              "बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे वृद्धावस्था पेंशन चाहिए। पहले किया आवेदन देखना हो तो बोलिए: मेरा आवेदन कहाँ तक पहुँचा।",
         "te": "నమస్తే, నేను సర్కారీ సాథీని. మీ ఫారం నేను నింపుతాను, మీరు మాట్లాడండి, లేదా స్క్రీన్‌పై బటన్ నొక్కండి. ప్రతి ప్రశ్న స్క్రీన్‌పై కూడా కనిపిస్తుంది. "
-              "చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి.",
+              "చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి. ఇదివరకు చేసిన దరఖాస్తు గురించి తెలుసుకోవాలంటే, నా దరఖాస్తు స్థితి అనండి.",
         "en": "Hello, I am Sarkari Saathi. I will fill your form. Just speak, or tap the buttons on the screen. Every question is also written on the screen. "
-              "Tell me, what do you need help with? For example, I need an old-age pension.",
+              "Tell me, what do you need help with? For example, I need an old-age pension. To check an application you already made, say: my application status.",
     },
     "yesTouch": {
         "hi": "हाँ या ना बोलिए, या स्क्रीन पर दबाइए।", "te": "అవును లేదా కాదు అనండి, లేదా స్క్రీన్‌పై నొక్కండి.", "en": "Say yes or no, or tap it on the screen.",
@@ -139,6 +139,47 @@ T = {
         "hi": "माफ़ कीजिए, कुछ गड़बड़ हुई। कृपया थोड़ी देर बाद फिर फ़ोन कीजिए।",
         "te": "క్షమించండి, ఏదో సమస్య వచ్చింది. దయచేసి కొంత సేపటి తర్వాత మళ్ళీ ఫోన్ చేయండి.",
         "en": "Sorry, something went wrong. Please call again a little later.",
+    },
+    # Status check: a blind or non-reading person follows up by phone with the token number.
+    "statusAsk": {
+        "hi": "अपना टोकन नंबर बताइए। एस एस के बाद के आठ अंक।",
+        "te": "మీ టోకెన్ నంబర్ చెప్పండి. ఎస్ ఎస్ తర్వాత ఉండే ఎనిమిది అంకెలు.",
+        "en": "Please tell me your token number: the eight digits after S S.",
+    },
+    "statusNotFound": {
+        "hi": "माफ़ कीजिए, यह टोकन नंबर नहीं मिला। फिर से बताइए।",
+        "te": "క్షమించండి, ఈ టోకెన్ నంబర్ దొరకలేదు. మళ్ళీ చెప్పండి.",
+        "en": "Sorry, I could not find that token number. Please say it again.",
+    },
+    "statusGiveUp": {
+        "hi": "माफ़ कीजिए, आवेदन नहीं मिला। कृपया दफ़्तर के काउंटर पर पूछिए। धन्यवाद।",
+        "te": "క్షమించండి, దరఖాస్తు దొరకలేదు. దయచేసి ఆఫీసు కౌంటర్‌లో అడగండి. ధన్యవాదాలు.",
+        "en": "Sorry, I could not find the application. Please ask at the office counter. Thank you.",
+    },
+    "status_prepared": {
+        "hi": "{name}जी, आपका {scheme} का आवेदन, टोकन {id}, दफ़्तर की डेस्क पर तैयार है। अपने असली कागज़ लेकर काउंटर पर जाइए। धन्यवाद।",
+        "te": "{name} గారూ, మీ {scheme} దరఖాస్తు, టోకెన్ {id}, ఆఫీసు డెస్క్ దగ్గర సిద్ధంగా ఉంది. మీ అసలు పత్రాలతో కౌంటర్‌కు వెళ్ళండి. ధన్యవాదాలు.",
+        "en": "{name}, your {scheme} application, token {id}, is ready at the office desk. Please go to the counter with your original papers. Thank you.",
+    },
+    "status_submitted": {
+        "hi": "{name}जी, आपका {scheme} का आवेदन, टोकन {id}, अधिकारी ने सरकारी पोर्टल पर जमा कर दिया है। अब विभाग जाँच करेगा। धन्यवाद।",
+        "te": "{name} గారూ, మీ {scheme} దరఖాస్తు, టోకెన్ {id}, అధికారి ప్రభుత్వ పోర్టల్‌లో సమర్పించారు. ఇప్పుడు శాఖ పరిశీలిస్తుంది. ధన్యవాదాలు.",
+        "en": "{name}, your {scheme} application, token {id}, has been filed on the government portal by the officer. The department will now check it. Thank you.",
+    },
+    "status_verification": {
+        "hi": "{name}जी, आपका {scheme} का आवेदन, टोकन {id}, विभाग में जाँच में है। जाँच पूरी होने पर बताया जाएगा। धन्यवाद।",
+        "te": "{name} గారూ, మీ {scheme} దరఖాస్తు, టోకెన్ {id}, శాఖలో పరిశీలనలో ఉంది. పూర్తయ్యాక తెలియజేస్తారు. ధన్యవాదాలు.",
+        "en": "{name}, your {scheme} application, token {id}, is being verified by the department. You will be told when it is done. Thank you.",
+    },
+    "status_approved": {
+        "hi": "बधाई हो {name}जी! आपका {scheme} का आवेदन, टोकन {id}, मंज़ूर हो गया है। धन्यवाद।",
+        "te": "అభినందనలు {name} గారూ! మీ {scheme} దరఖాస్తు, టోకెన్ {id}, ఆమోదించబడింది. ధన్యవాదాలు.",
+        "en": "Congratulations {name}! Your {scheme} application, token {id}, has been approved. Thank you.",
+    },
+    "status_rejected": {
+        "hi": "{name}जी, आपका {scheme} का आवेदन, टोकन {id}, वापस भेजा गया है। कारण: {reason}। कृपया दफ़्तर आइए। धन्यवाद।",
+        "te": "{name} గారూ, మీ {scheme} దరఖాస్తు, టోకెన్ {id}, వెనక్కి పంపబడింది. కారణం: {reason}. దయచేసి ఆఫీసుకు రండి. ధన్యవాదాలు.",
+        "en": "{name}, your {scheme} application, token {id}, was sent back. Reason: {reason}. Please visit the office. Thank you.",
     },
 }
 
