@@ -126,7 +126,7 @@ def public(o: dict, lang: str = "en") -> dict:
 # Typical hours: 8 AM-12 noon and 4-8 PM, every day during distribution. A few minutes per family
 # (fingerprint on the e-PoS machine, weighing). From home the earliest suggested time is 30 minutes away.
 RATION_SESSIONS = [(dt.time(8, 0), dt.time(12, 0)), (dt.time(16, 0), dt.time(20, 0))]
-RATION_MINUTES = int(os.getenv("RATION_MINUTES_PER_FAMILY", "4"))
+RATION_MINUTES = int(os.getenv("RATION_MINUTES_PER_FAMILY", "5"))
 RATION_LEAD = 30
 
 

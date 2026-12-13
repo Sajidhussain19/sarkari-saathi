@@ -549,8 +549,9 @@ def test_existing_pensioner_skips_eligibility_new_one_gets_it():
 
 def test_ration_and_ids_accept_any_number():
     from app.extract import extract_field
+    assert extract_field("shop", "7")["error"] is None  # any real shop number
+    assert extract_field("card", "7")["error"] == "bad_card"  # a one-digit ration card is a placeholder
     for ftype in ("shop", "card"):
-        assert extract_field(ftype, "7")["error"] is None
         assert extract_field(ftype, "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0")["value"] == "12345678901234567890"
         assert extract_field(ftype, "ఏదో")["error"] is not None
 
