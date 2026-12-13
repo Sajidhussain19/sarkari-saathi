@@ -209,6 +209,7 @@ export default function Operator() {
                 <button className="primary" type="submit" disabled={!allSeen || portalRef.trim().length < 3}>✓ Mark as filed</button>
               </form>
               {!allSeen && <p className="op-hint">Tick every original document first.</p>}
+              {portalRef.trim().length < 3 && <p className="op-hint">Enter the portal acknowledgement number (at least 3 characters) to enable Mark as filed. For fictional demo records, use a reference beginning DEMO-.</p>}
               <form onSubmit={(e) => { e.preventDefault(); act('return', { reason }) }}>
                 <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason, e.g. death certificate missing" aria-label="Reason to send back" />
                 <button className="secondary" type="submit" disabled={reason.trim().length < 3}>Send back</button>
