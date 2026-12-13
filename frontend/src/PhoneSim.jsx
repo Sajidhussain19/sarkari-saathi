@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { canRecord, browserCanListen, listen, speak, stopSpeaking } from './voice.js'
+import { Trace } from './Trace.jsx'
 
 // A basic phone in the browser: the same call engine as the real phone line.
 // Voice only, keypad as backup, nothing to read. A transcript can be shown for judges.
@@ -42,7 +43,7 @@ export default function PhoneSim() {
     const my = ++ref.current.run
     ref.current.call = reply
     setCall(reply)
-    setLog((g) => [...g, { who: 'saathi', text: reply.say }])
+    setLog((g) => [...g, ...(reply.trace ? [{ who: 'trace', tr: reply.trace }] : []), { who: 'saathi', text: reply.say }])
     setState('speaking')
     await sayMixed(reply.say, reply.phase === 'lang' ? null : reply.lang, cloud)
     if (my !== ref.current.run) return
@@ -149,10 +150,12 @@ export default function PhoneSim() {
             <a className="primary" href={`/operator?id=${call.app_id}`}>🏢 Open it as the MeeSeva operator →</a>
           </div>
         )}
-        <button type="button" className="link" onClick={() => setShowLog((x) => !x)}>{showLog ? 'Hide' : 'Show'} transcript (for judges)</button>
+        <button type="button" className="link" onClick={() => setShowLog((x) => !x)}>{showLog ? 'Hide' : 'Show'} transcript and what happens under the hood</button>
         {showLog && (
           <ol className="phone-log">
-            {log.map((m, i) => <li key={i} className={m.who}>{m.who === 'saathi' ? '🗣 ' : '🙋 '}{m.text}</li>)}
+            {log.map((m, i) => (m.who === 'trace'
+              ? <li key={i} className="trace-li"><Trace tr={m.tr} /></li>
+              : <li key={i} className={m.who}>{m.who === 'saathi' ? '🗣 ' : '🙋 '}{m.text}</li>))}
           </ol>
         )}
       </aside>

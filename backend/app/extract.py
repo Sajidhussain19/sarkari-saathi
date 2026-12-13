@@ -150,7 +150,11 @@ _HELP_PHRASES = (
     "kya hai", "kya hota", "kya matlab", "matlab kya", "samajh nahi", "samjha nahi", "nahi samjhi",
     "क्या है", "क्या होता", "मतलब", "समझ नहीं", "समझी नहीं", "समझा नहीं", "मदद", "madad", "help",
     "what is", "what's", "what does", "meaning", "i don't understand", "dont understand", "don't know what",
-    "అంటే ఏమిటి", "అంటే ఏంటి", "అర్థం కాలేదు", "అర్థం కాలే", "ఏమిటి అది", "సహాయం",
+    "అంటే ఏమిటి", "అంటే ఏంటి", "అర్థం కాలేదు",
+    # "I don't know" / "skip" is a call for help, not an answer
+    "i don't know", "i dont know", "don't know", "dont know", "no idea", "not sure", "skip",
+    "pata nahi", "pata nahin", "nahi pata", "maloom nahi", "पता नहीं", "नहीं पता", "मालूम नहीं", "नहीं मालूम",
+    "తెలియదు", "తెలీదు", "తెలియట్లేదు", "గుర్తు లేదు", "అర్థం కాలే", "ఏమిటి అది", "సహాయం",
 )
 
 
@@ -334,6 +338,8 @@ def validate(ftype: str, value) -> str | None:
         if not re.fullmatch(r"[6-9]\d{9}", v):
             return "bad_phone"
     elif ftype == "aadhaar":
+        if re.fullmatch(r"[01]\d{11}", v):
+            return "bad_aadhaar_start"  # real Aadhaar numbers never start with 0 or 1
         if not re.fullmatch(r"[2-9]\d{11}", v):
             return "bad_aadhaar"
         if not verhoeff_ok(v):

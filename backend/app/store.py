@@ -186,3 +186,27 @@ def metrics() -> dict:
         "by_channel": channels,
         "applications": statuses,
     }
+
+
+# ------------------------------------------------------------------ demo samples
+_SAMPLES = [
+    ("te", "old_age_pension", "phone", {
+        "full_name": ("లక్ష్మమ్మ", "Lakshmamma"), "guardian_name": ("వెంకటయ్య", "Venkataiah"), "age": ("68", None),
+        "village": ("కొండాపూర్", "Kondapur"), "district": ("నల్గొండ", "Nalgonda"), "mobile": ("9876543210", None),
+        "aadhaar": ("234123412346", None), "bank_account": ("31245678901", None), "ifsc": ("SBIN0020123", None)}),
+    ("en", "disability_pension", "kiosk", {
+        "full_name": ("Suresh Kumar", "Suresh Kumar"), "guardian_name": ("Ram Lal", "Ram Lal"),
+        "disability_type": ("Cannot see (blind)", "Cannot see (blind)"), "age": ("45", None),
+        "village": ("Miyapur", "Miyapur"), "district": ("Rangareddy", "Rangareddy"), "mobile": ("9123456780", None),
+        "aadhaar": ("234123412346", None), "bank_account": ("50100234567", None), "ifsc": ("HDFC0001234", None)}),
+]
+
+
+def seed_samples_if_empty() -> int:
+    """The free host forgets its disk on restart; keep the officer's desk from looking empty in a demo."""
+    with _conn() as c:
+        if c.execute("SELECT COUNT(*) FROM applications").fetchone()[0]:
+            return 0
+    for lang, scheme, channel, fields in _SAMPLES:
+        create(lang, scheme, {k: {"value": v, "value_en": en} for k, (v, en) in fields.items()}, [], channel=channel)
+    return len(_SAMPLES)

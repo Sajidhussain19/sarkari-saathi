@@ -288,3 +288,68 @@ def test_web_disability_application():
     p["data"]["disability_type"] = {"value": "cannot see", "value_en": "cannot see"}
     r = client.post("/api/applications", json=p)
     assert r.status_code == 200, r.text
+
+
+# ------------------------------------------------------------ finale-day fixes
+def _to_name_field(lang_key="3", intent="I need old age pension"):
+    sid = call.start("kiosk")["session"]
+    run(sid, digits=lang_key)
+    run(sid, intent)
+    for _ in range(5):
+        run(sid, digits="1")
+    return sid
+
+
+def test_dont_know_and_skip_get_help_not_saved_as_name():
+    sid = _to_name_field()
+    for said in ["I don't know", "skip", "pata nahi"]:
+        r = run(sid, said)
+        assert r["field"]["id"] == "full_name" and r["field"]["sub"] == "ask", said
+        assert "Aadhaar card" in r["say"]  # the plain explanation for this question
+    sid = _to_name_field("2", "నాకు వృద్ధాప్య పింఛను కావాలి")
+    r = run(sid, "నాకు తెలియదు")
+    assert r["field"]["sub"] == "ask" and "ఆధార్" in r["say"]
+
+
+def test_repeat_after_error_repeats_the_question():
+    sid = _to_name_field()
+    r = run(sid, "12345")  # error: names have no digits
+    assert "numbers" in r["say"]
+    r = run(sid, "repeat")
+    assert "full name" in r["say"]
+    r = run(sid, digits="0")
+    assert "full name" in r["say"]
+
+
+def test_aadhaar_starting_with_one_gets_the_right_message():
+    assert extract.validate("aadhaar", "123456789012") == "bad_aadhaar_start"
+
+
+def test_trace_shows_decisions_but_never_a_full_aadhaar():
+    sid = _to_name_field()
+    for a in ["Ram Lal", "Shyam Lal", "70", "Rampur", "Gaya", "9876543210"]:
+        r = run(sid, a)
+        assert r["trace"]["source"] == "rules" and all(c["ok"] for c in r["trace"]["checks"])
+        run(sid, digits="1")
+    r = run(sid, AADHAAR)
+    tr = r["trace"]
+    assert AADHAAR not in str(tr) and tr["value"] == "XXXX XXXX 2346"
+    assert any(c["check"] == "Verhoeff check digit" and c["ok"] for c in tr["checks"])
+    r = run(sid, digits="2")  # "no" -> asked for the Aadhaar again
+    assert r["field"]["id"] == "aadhaar"
+    r = run(sid, digits="234123412345#")  # one digit wrong, typed on the keypad
+    assert AADHAAR[:8] not in str(r["trace"]) and any(not c["ok"] for c in r["trace"]["checks"])
+
+
+def test_samples_seeded_only_into_an_empty_desk(tmp_path, monkeypatch):
+    import importlib
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    import app.store as st
+    importlib.reload(st)
+    try:
+        assert st.seed_samples_if_empty() == 2 and st.seed_samples_if_empty() == 0
+        assert {a["channel"] for a in st.list_all()} == {"phone", "kiosk"}
+        assert all(a["data"]["aadhaar"]["value"].startswith("XXXX") for a in st.list_all())
+    finally:
+        monkeypatch.undo()
+        importlib.reload(st)

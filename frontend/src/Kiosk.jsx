@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { canRecord, browserCanListen, listen, speak, stopSpeaking } from './voice.js'
+import { Trace } from './Trace.jsx'
 
 // A talking help desk at the government office: a screen with headphones.
 // Every question is spoken in the headphones AND shown in large text, and every answer can be
@@ -43,6 +44,8 @@ export default function Kiosk() {
   const [mode, setMode] = useState('idle') // idle | speaking | listening | waiting | thinking | done | ended
   const [typed, setTyped] = useState('')
   const [countdown, setCountdown] = useState(DONE_RESET_S)
+  const [traces, setTraces] = useState([])
+  const [hood, setHood] = useState(false)
   const run = useRef(0)
   const listener = useRef(null)
   const sess = useRef(null)
@@ -67,7 +70,7 @@ export default function Kiosk() {
     ++run.current
     listener.current?.stop(); stopSpeaking()
     sess.current = null
-    setR(null); setTyped(''); setMode('idle')
+    setR(null); setTyped(''); setMode('idle'); setTraces([])
   }
 
   const canVoice = browserCanListen || (cloud && canRecord)
@@ -75,6 +78,7 @@ export default function Kiosk() {
   const handle = async (reply) => {
     const my = ++run.current
     setR(reply)
+    if (reply.trace) setTraces((x) => [reply.trace, ...x].slice(0, 30))
     setTyped('')
     if (reply.lang) setLang(reply.lang)
     setMode('speaking')
@@ -145,6 +149,7 @@ export default function Kiosk() {
         <span className="kiosk-brand">Sarkari Saathi</span>
         {r.scheme && <span className="kiosk-scheme">{r.scheme}</span>}
         {f && <span className="kiosk-progress">{t('question')} {f.index + 1} {t('of')} {f.total}</span>}
+        <button type="button" className="kiosk-hood" onClick={() => setHood((x) => !x)} aria-pressed={hood}>⚙ {hood ? 'Hide' : 'Under the hood'}</button>
         <button type="button" className="kiosk-exit" onClick={reset} aria-label="Start over">✕</button>
       </header>
 
@@ -211,7 +216,14 @@ export default function Kiosk() {
           )}
         </section>
 
-        {r.filled?.length > 0 && (
+        {hood && (
+          <aside className="kiosk-hoodpanel">
+            <h2>Under the hood</h2>
+            <p>Newest first: what was heard, what it became, who decided, and what was checked.</p>
+            {traces.length === 0 ? <p>Answer a question to see it here.</p> : traces.map((tr, i) => <Trace key={i} tr={tr} />)}
+          </aside>
+        )}
+        {!hood && r.filled?.length > 0 && (
           <aside className="kiosk-filled">
             <h2>{t('answers')}</h2>
             <dl>{r.filled.map((x) => <div key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl>

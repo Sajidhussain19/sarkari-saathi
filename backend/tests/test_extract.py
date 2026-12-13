@@ -72,7 +72,7 @@ def test_fields(ftype, text, value):
 
 @pytest.mark.parametrize("ftype,text,err", [
     ("phone", "12345", "bad_phone"),
-    ("aadhaar", "1234 5678 9012", "bad_aadhaar"),   # cannot start with 1
+    ("aadhaar", "1234 5678 9012", "bad_aadhaar_start"),   # cannot start with 1
     ("aadhaar", "2345 6789", "bad_aadhaar"),
     ("aadhaar", "2345 6789 0123", "bad_aadhaar_check"),  # one digit misheard: checksum fails
     ("ifsc", "S B I N 1234", "bad_ifsc"),

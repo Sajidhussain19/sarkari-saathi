@@ -26,6 +26,24 @@ _TE = re.compile(r"[ఀ-౿]")
 _DEVA = re.compile(r"[ऀ-ॿ]")
 
 
+# What the engine checked for each kind of answer, shown in the "under the hood" view.
+_CHECKS = {
+    "name": [("bad_name", "letters only, fillers like 'my name is' removed")],
+    "text": [("empty", "not empty, fillers removed")],
+    "age": [("bad_age", "number 18-120"), ("below_min_age", "meets the scheme's minimum age")],
+    "phone": [("bad_phone", "10 digits, starts with 6-9")],
+    "aadhaar": [("bad_aadhaar_start", "does not start with 0 or 1"), ("bad_aadhaar", "12 digits"),
+                ("bad_aadhaar_check", "Verhoeff check digit"), (None, "only last 4 digits will be stored")],
+    "account": [("bad_account", "9-18 digits")],
+    "ifsc": [("bad_ifsc", "4 letters + 0 + 6 characters")],
+    "date": [("bad_date", "real calendar date, not in the future")],
+}
+
+
+def _trace(heard: str, **kw) -> dict:
+    return {"heard": heard, **kw}
+
+
 def _cleanup():
     now = time.time()
     for k in [k for k, v in SESSIONS.items() if now - v["touched"] > TTL]:
@@ -113,6 +131,8 @@ def _reply(s, say: str, end: bool = False) -> dict:
         "session": s["id"], "say": say, "lang": s["lang"] or "hi", "expect": "none" if end else _expect(s),
         "end": end, "phase": s["phase"], "app_id": s["app_id"],
     }
+    if s.get("trace"):
+        out["trace"] = s.pop("trace")
     if s["phase"] == "field" and not end:
         f = _fields(s)[s["field"]]
         out["field"] = {"id": f["id"], "type": f["type"], "label": f["label"].get(s["lang"] or "en"), "sub": s["sub"],
@@ -170,6 +190,15 @@ def _yes_no(text: str, digits: str) -> bool | None:
     return extract.parse_yes_no(text)
 
 
+def _ms(s) -> int:
+    return int((time.perf_counter() - s.get("t0", time.perf_counter())) * 1000)
+
+
+def _repeat(s) -> str:
+    """'Hear again' repeats the current question, not an error message."""
+    return _question(s) if s["phase"] not in ("lang", "done") else s["last"]
+
+
 def _back(s) -> dict:
     p = s["phase"]
     if p == "field" and s["sub"] == "confirm":
@@ -194,6 +223,7 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
         return {"session": sid, "say": t("error", "hi"), "lang": "hi", "expect": "none", "end": True, "phase": "gone"}
     text = extract.normalize(text or "")
     digits = re.sub(r"[^0-9*#]", "", digits or "")
+    s["t0"] = time.perf_counter()
     if text or digits:
         s["log"].append({"who": "caller", "text": text or f"[keys {digits}]"})
     L = s["lang"]
@@ -203,7 +233,7 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
         return _back(s)
     digits = digits.rstrip("#")
     if digits == "0" and s["phase"] != "lang":
-        return _reply(s, s["last"])
+        return _reply(s, _repeat(s))
 
     # Silence: ask again, then end the call politely.
     if not text and not digits:
@@ -223,7 +253,7 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
 
     cmd = extract.detect_command(text) if text else None
     if cmd == "repeat":
-        return _reply(s, s["last"])
+        return _reply(s, _repeat(s))
     if cmd == "back":
         return _back(s)
 
@@ -232,6 +262,8 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
         if cmd == "help":
             return _reply(s, t("intentUnknown", L))
         res = await nlu.understand("intent", text, allow_llm=allow_llm)
+        s["trace"] = _trace(text, step="intent", value=res.get("scheme") or "not recognised", source=res.get("source"),
+                            confidence=round(float(res.get("confidence") or 0), 2), ms=_ms(s))
         if not res.get("scheme"):
             s["failures"] += 1
             return _reply(s, t("intentUnknown", L))
@@ -245,6 +277,8 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
     if p == "field" and s["sub"] == "confirm":
         ans = _yes_no(text, digits)
         f = _fields(s)[s["field"]]
+        s["trace"] = _trace(text or f"key {digits}", step="confirm", value={True: "yes", False: "no", None: "new answer"}[ans],
+                            source="keypad" if digits else "rules", ms=_ms(s))
         if ans is True:
             s["data"][f["id"]] = s["pending"]
             _event(s, "field_ok", field=f["id"])
@@ -262,6 +296,8 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
 
     # yes / no phases
     ans = _yes_no(text, digits)
+    s["trace"] = _trace(text or f"key {digits}", step="yes/no", value={True: "yes", False: "no", None: "unclear"}[ans],
+                        source="keypad" if digits else "rules", ms=_ms(s))
     if cmd == "help" or ans is None:
         return _reply(s, f'{t("sayYesNo", L)} {_question(s)}')
     if p == "confirmScheme":
@@ -305,6 +341,21 @@ async def _field_answer(s, text: str, digits: str, cmd: str | None, allow_llm: b
     err = r["error"]
     if not err and f["type"] == "age" and int(r["value"]) < _flow(s)["min_age"]:
         err = "below_min_age"
+    checks, failed = [], False
+    for code, label in _CHECKS.get(f["type"], []):
+        if failed:
+            break
+        ok = code is None or code != err
+        failed = not ok
+        checks.append({"check": label.replace("the scheme's minimum age", f"scheme minimum {_flow(s)['min_age']}"), "ok": ok})
+    shown = r.get("value")
+    if f["type"] == "aadhaar" and shown:  # never echo a full Aadhaar number, even to the trace view
+        shown = f"XXXX XXXX {str(shown)[-4:]}"
+        said = "(Aadhaar, masked)"
+    s["trace"] = _trace(said if not digits else ("keys (masked)" if f["type"] == "aadhaar" else f"keys {digits}"),
+                        step=f["label"]["en"], value=shown,
+                        value_en=r.get("value_en"), source="keypad + rules" if digits else r.get("source"),
+                        checks=checks, error=err, ms=_ms(s))
     if err:
         _event(s, "field_error", field=f["id"], detail=err)
         s["failures"] += 1

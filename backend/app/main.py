@@ -110,6 +110,14 @@ class StatusIn(BaseModel):
 
 
 # ------------------------------------------------------------ routes
+@app.on_event("startup")
+def _seed_demo():
+    if os.getenv("SEED_DEMO", "1") != "0":
+        n = store.seed_samples_if_empty()
+        if n:
+            log.info("seeded %d sample applications for the demo", n)
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "providers": providers.status(), "phone": telephony.configured()}
