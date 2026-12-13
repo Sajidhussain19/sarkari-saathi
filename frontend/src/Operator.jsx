@@ -22,6 +22,53 @@ function fmt(f) {
   return f.value
 }
 
+// The officer/dealer says when they are available today. Each person gets a 5-minute slot inside it;
+// once the slots are used up, the next person is told to come after some time.
+function Availability({ token }) {
+  const [shop, setShop] = useState(() => localStorage.getItem('op.shop') || '2104')
+  const [start, setStart] = useState('16:00')
+  const [end, setEnd] = useState('17:00')
+  const [info, setInfo] = useState(null)
+  const [msg, setMsg] = useState('')
+  const tq = token ? `&token=${encodeURIComponent(token)}` : ''
+  const load = () => fetch(`/api/operator/availability?shop=${encodeURIComponent(shop)}${tq}`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j) return
+    setInfo(j)
+    if (j.set) {
+      const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+      setStart(hm(j.start_min)); setEnd(hm(j.end_min))
+    }
+  }).catch(() => {})
+  useEffect(() => { load(); const iv = setInterval(load, 5000); return () => clearInterval(iv) }, [shop, token]) // eslint-disable-line react-hooks/exhaustive-deps
+  const save = async (e) => {
+    e.preventDefault()
+    localStorage.setItem('op.shop', shop)
+    const r = await fetch(`/api/operator/availability${token ? `?token=${encodeURIComponent(token)}` : ''}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop, start, end }) })
+    if (r.ok) { setInfo(await r.json()); setMsg('Saved. New applicants get slots in this window.') } else setMsg('Could not save: check the times.')
+  }
+  const slots = info?.set ? info.slots : null
+  return (
+    <section className="avail">
+      <form className="avail-form" onSubmit={save}>
+        <b>🕐 When are you available today?</b>
+        <label>Ration shop no. <input value={shop} onChange={(e) => setShop(e.target.value.replace(/\D/g, ''))} inputMode="numeric" size={6} /></label>
+        <label>From <input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
+        <label>To <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} required /></label>
+        <button className="primary" type="submit">Save hours</button>
+      </form>
+      {slots != null ? (
+        <div className="avail-stats">
+          <span><b>{slots}</b> slots × {info.minutes_per_person} min</span>
+          <span className="booked"><b>{info.booked}</b> booked</span>
+          <span className={info.left ? 'left' : 'full'}><b>{info.left}</b> {info.left ? 'left' : 'left · new applicants are told to come later'}</span>
+        </div>
+      ) : <p className="avail-note">Not set for today: applicants get the next 5-minute slot in shop hours.</p>}
+      {msg && <p className="avail-note">{msg}</p>}
+    </section>
+  )
+}
+
 export default function Operator() {
   const params = new URLSearchParams(window.location.search)
   const [token, setToken] = useState(() => params.get('token') || sessionStorage.getItem('op.token') || '')
@@ -114,6 +161,7 @@ export default function Operator() {
       {err && <p className="warn">{err}</p>}
 
       {!app && !needToken && <div role="status" style={{color:offline?'#a53816':'#11675c',fontWeight:600,margin:'16px 0'}}>{offline ? 'Refresh failed · reconnecting…' : queue ? '● Connected · refreshes every 4 seconds' : 'Loading applications…'}</div>}
+      {!app && !needToken && <Availability token={token} />}
       {!app && queue && (
         <section className="op-inbox">
           <div style={{background:'#083e49',color:'white',borderRadius:18,padding:20,marginBottom:16}}>

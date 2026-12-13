@@ -534,3 +534,13 @@ li.filled .fval { animation: pop .45s ease; }
 .op-reg { display: inline-block; border-radius: 999px; padding: 6px 14px; font-weight: 700; margin: 10px 0 0; }
 .op-reg.new { background: #dcfce7; color: #14532d; }
 .op-reg.existing { background: #e0e7ff; color: #312e81; }
+.avail { background: #fff; border: 2px solid #99f6e4; border-radius: 18px; padding: 14px 16px; margin: 12px 0; box-shadow: var(--shadow); }
+.avail-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.avail-form b { width: 100%; font-size: 18px; color: #0f766e; }
+.avail-form label { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.avail-form input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+.avail-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.avail-stats span { background: #f0fdfa; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+.avail-stats .booked { background: #fff7ed; } .avail-stats .left { background: #dcfce7; } .avail-stats .full { background: #fee2e2; color: #991b1b; font-weight: 700; }
+.avail-note { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.full-card { background: linear-gradient(135deg, #b91c1c, #f97316); }

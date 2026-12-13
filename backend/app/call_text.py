@@ -230,6 +230,12 @@ T = {
         "en": "Okay, you are already registered. Now I will ask your details: name, Aadhaar and bank details. Only the office sees them, "
               "and we never keep your full Aadhaar number. Shall we start?",
     },
+    # The officer's slots for today are all taken.
+    "rationFull": {
+        "hi": "माफ़ कीजिए, {shop} पर आज के सभी समय ({window}) भर चुके हैं। कृपया कुछ समय बाद आइए या फिर से कॉल कीजिए। आपका आवेदन सहेज लिया गया है, टोकन नंबर {id}।",
+        "te": "క్షమించండి, {shop}లో ఈరోజు సమయాలన్నీ ({window}) నిండిపోయాయి. దయచేసి కొంత సమయం తర్వాత రండి లేదా మళ్ళీ కాల్ చేయండి. మీ దరఖాస్తు సేవ్ అయింది, టోకెన్ నంబర్ {id}.",
+        "en": "Sorry, all of today's slots at {shop} ({window}) are full. Please come after some time, or call again later. Your application is saved, token number {id}.",
+    },
 }
 
 # Same meaning as the web app's error messages, worded for the phone.

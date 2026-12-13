@@ -372,7 +372,9 @@ function Saathi() {
       set({ phase: 'done', appId: id, status: 'prepared', visit })
       setVoice('idle')
       const spokenId = id.split('').join(' ').replace(/-/g, ', ')
-      await say(visit?.queue_no
+      await say(visit?.full
+        ? t('rationFull', L, visit.office.name, visit.window || '', spokenId)
+        : visit?.queue_no
         ? t('rationDone', L, visit.queue_no, visit.office.name, visit.when, spokenId)
         : t('done', L, spokenId) + (visit ? ' ' + t('visit', L, visit.office.name, visit.when) : ''))
     } catch (e) {
@@ -599,7 +601,15 @@ function Saathi() {
                   <p className="visit-note">{t('ui.estimate', lang)}</p>
                 </div>
               )}
-              {s.visit && !s.visit.queue_no && (
+              {s.visit?.full && (
+                <div className="visit-card full-card">
+                  <p className="visit-title">⏳ All slots are full today</p>
+                  <p className="visit-when">{s.visit.window}</p>
+                  <p className="visit-office">🏪 {s.visit.office.name}</p>
+                  <p className="visit-docs">Please come after some time. Your application is saved.</p>
+                </div>
+              )}
+              {s.visit && !s.visit.queue_no && !s.visit.full && (
                 <div className="visit-card">
                   <p className="visit-title">🗓 {t('ui.yourVisit', lang)}</p>
                   <p className="visit-when">🕐 {s.visit.when}</p>

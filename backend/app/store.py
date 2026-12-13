@@ -46,6 +46,7 @@ def _init_sqlite(c):
         """CREATE TABLE IF NOT EXISTS events (
             ts REAL, session TEXT, type TEXT, lang TEXT, scheme TEXT, field TEXT, detail TEXT, ms INTEGER)"""
     )
+    c.execute("CREATE TABLE IF NOT EXISTS availability (office_id TEXT PRIMARY KEY, day TEXT, start_min INTEGER, end_min INTEGER, updated REAL)")
 
 
 def _conn():
@@ -70,6 +71,49 @@ def booked(office_id: str) -> list[float]:
                                         (office_id, time.time() - 3600))]
 
 
+# ------------------------------------------------------------------ officer availability
+def set_availability(office_id: str, start_min: int, end_min: int) -> None:
+    """The officer/dealer says when they are available today, e.g. 16:00-17:00 (minutes after midnight, IST)."""
+    day = offices.dt.datetime.now(offices.IST).date().isoformat()
+    with _conn() as c:
+        c.execute("DELETE FROM availability WHERE office_id=?", (office_id,))
+        c.execute("INSERT INTO availability VALUES (?,?,?,?,?)", (office_id, day, start_min, end_min, time.time()))
+
+
+def get_availability(office_id: str) -> dict | None:
+    """Today's window for this office, with its 5-minute slots, or None if the officer has not set one."""
+    with _conn() as c:
+        r = c.execute("SELECT day, start_min, end_min FROM availability WHERE office_id=?", (office_id,)).fetchone()
+    today = offices.dt.datetime.now(offices.IST).date()
+    if not r or r[0] != today.isoformat():
+        return None
+    base = offices.dt.datetime.combine(today, offices.dt.time(), offices.IST).timestamp()
+    start, end = base + r[1] * 60, base + r[2] * 60
+    step = offices.RATION_MINUTES * 60
+    slots = [start + i * step for i in range(int((end - start) // step))]
+    with _conn() as c:
+        taken = [x[0] for x in c.execute("SELECT visit_at FROM applications WHERE office_id=? AND visit_at>=? AND visit_at<?",
+                                          (office_id, start, end))]
+    return {"start": start, "end": end, "start_min": r[1], "end_min": r[2], "slots": slots, "booked": len(taken),
+            "left": max(0, len(slots) - len(taken)), "minutes_per_person": offices.RATION_MINUTES}
+
+
+def _clock(ts: float) -> str:
+    t = offices.dt.datetime.fromtimestamp(ts, offices.IST)
+    return f"{(t.hour % 12) or 12}:{t.minute:02d} {'AM' if t.hour < 12 else 'PM'}"
+
+
+def _window_slot(c, office_id: str, win: dict) -> tuple[float | None, int | None]:
+    """First free 5-minute slot in the officer's window that is not already past. (None, None) when full."""
+    taken = {round(x[0]) for x in c.execute("SELECT visit_at FROM applications WHERE office_id=? AND visit_at>=? AND visit_at<?",
+                                            (office_id, win["start"], win["end"]))}
+    now = time.time()
+    for i, t in enumerate(win["slots"]):
+        if round(t) not in taken and t + offices.RATION_MINUTES * 60 > now:
+            return t, i + 1
+    return None, None
+
+
 def next_visit(office_id: str, at_office: bool = False) -> float:
     return offices.estimate(office_id, booked(office_id), at_office=at_office)
 
@@ -85,6 +129,10 @@ def visit_info(a: dict, lang: str | None = None) -> dict | None:
     else:
         return None
     if not a.get("visit_at"):
+        if oid.startswith("shop:"):  # the officer's window was full when this person applied
+            win = get_availability(oid)
+            window = f'{_clock(win["start"])} - {_clock(win["end"])}' if win else ""
+            return {"office": office, "full": True, "queue_no": None, "at": None, "when": None, "when_en": None, "window": window}
         return None
     return {"office": office, "at": a["visit_at"], "when": offices.when(a["visit_at"], L),
             "when_en": offices.when(a["visit_at"], "en"), "queue_no": a.get("queue_no")}
@@ -94,9 +142,11 @@ def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "
            office_id: str | None = None) -> str:
     app_id = new_id()
     queue_no = None
+    win = None
     shop = (data.get("ration_shop") or {}).get("value")
     if shop:  # ration pickup: the shop from the card, a place in its queue and a time
         office_id = f"shop:{shop}"
+        win = get_availability(office_id)
         taken = booked(office_id)
         visit_at = offices.estimate_ration(taken, at_office=channel == "kiosk")
         queue_no = offices.queue_number(visit_at, taken)
@@ -122,6 +172,8 @@ def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "
             row = c.execute("SELECT COALESCE(MAX(queue_no), 0) FROM applications WHERE office_id=? AND visit_at>=? AND visit_at<?",
                             (office_id, start, end)).fetchone()
             queue_no = row[0] + 1
+            if win:  # the officer said when they are available: one 5-minute slot each, then "full"
+                visit_at, queue_no = _window_slot(c, office_id, win)
         c.execute(
             "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at, office_id, visit_at, queue_no) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",

@@ -85,3 +85,26 @@ def test_ration_shop_hours_and_queue():
     assert [hm(first), hm(second)] == ["Sun 08:00", "Sun 08:05"]
     assert offices.queue_number(second, [first]) == 2
     assert hm(offices.estimate_ration([], now=at(2026, 12, 13, 19, 58))) == "Mon 08:00"
+
+
+def test_officer_window_gives_12_slots_then_full():
+    from app import call
+    now = dt.datetime.now(IST)
+    start = (now + dt.timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+    if start.hour >= 23:
+        return  # the test needs a window inside today
+    shop = "8642"
+    s, e = f"{start.hour}:00", f"{start.hour + 1}:00"
+    r = client.post("/api/operator/availability", json={"shop": shop, "start": s, "end": e}).json()
+    assert r["set"] and r["slots"] == 12 and r["left"] == 12
+    got = []
+    for i in range(13):
+        a = store.create("en", "ration_card", {"ration_shop": {"value": shop}}, [], channel="phone")
+        got.append(store.visit_info(store.get(a), "en"))
+    times = [g["at"] for g in got[:12]]
+    assert [g["queue_no"] for g in got[:12]] == list(range(1, 13))
+    assert all(round(b - a) == 300 for a, b in zip(times, times[1:]))  # 5 minutes apart
+    assert times[0] == start.timestamp()
+    assert got[12]["full"] and got[12]["queue_no"] is None and got[12]["window"]
+    assert client.get(f"/api/operator/availability?shop={shop}").json()["left"] == 0
+    assert "full" in call.t("rationFull", "en", shop="Ration shop No. 8642", window=got[12]["window"], id="SS 1")

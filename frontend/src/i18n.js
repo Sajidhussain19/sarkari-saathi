@@ -123,6 +123,11 @@ const S = {
     te: (q, shop, when, id) => `అయిపోయింది! మీ రేషన్ టోకెన్ సిద్ధం. క్యూలో మీ నంబర్ ${q}. ${shop}కి రండి: ${when}. అప్పటి వరకు ఇంట్లోనే ఉండండి, లైన్‌లో నిలబడాల్సిన అవసరం లేదు. మీ రేషన్ కార్డు తీసుకురండి. టోకెన్ నంబర్ ${id}.`,
     en: (q, shop, when, id) => `Done! Your ration token is ready. Your number in the queue is ${q}. Please come to ${shop} ${when}. Stay home until then, no need to stand in the line. Bring your ration card. Token number ${id}.`,
   },
+  rationFull: {
+    hi: (shop, win, id) => `माफ़ कीजिए, ${shop} पर आज के सभी समय (${win}) भर चुके हैं। कृपया कुछ समय बाद आइए। आपका आवेदन सहेज लिया गया है, टोकन नंबर ${id}।`,
+    te: (shop, win, id) => `క్షమించండి, ${shop}లో ఈరోజు సమయాలన్నీ (${win}) నిండిపోయాయి. దయచేసి కొంత సమయం తర్వాత రండి. మీ దరఖాస్తు సేవ్ అయింది, టోకెన్ నంబర్ ${id}.`,
+    en: (shop, win, id) => `Sorry, all of today's slots at ${shop} (${win}) are full. Please come after some time. Your application is saved, token number ${id}.`,
+  },
   rationStatus: {
     hi: (q, shop, when) => `आपका राशन टोकन तैयार है। कतार में आपका नंबर ${q} है। ${shop} पर आइए ${when}।`,
     te: (q, shop, when) => `మీ రేషన్ టోకెన్ సిద్ధంగా ఉంది. క్యూలో మీ నంబర్ ${q}. ${shop}కి రండి: ${when}.`,

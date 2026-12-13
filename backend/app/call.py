@@ -542,7 +542,9 @@ async def _finish(s, allow_llm: bool = True) -> dict:
     if s.get("caller") and s["channel"] == "twilio":
         from . import telephony  # optional; only for a real phone line
         sms = t("sms", L, scheme=SCHEMES[s["scheme"]]["name"][L], id=app_id)
-        if visit and visit.get("queue_no"):
+        if visit and visit.get("full"):
+            sms = t("rationFull", L, shop=visit["office"]["name"], window=visit.get("window", ""), id=app_id)
+        elif visit and visit.get("queue_no"):
             sms = t("rationSms", L, q=visit["queue_no"], shop=visit["office"]["name"], when=visit["when"], id=app_id)
         elif visit:
             sms += " " + t("visit", L, office=visit["office"]["name"], when=visit["when"])
@@ -553,7 +555,9 @@ async def _finish(s, allow_llm: bool = True) -> dict:
         store.usage("call_sec", time.time() - s["started"], L, s["id"])  # real phone line minutes
     s["phase"] = "done"
     log.info("call %s finished app=%s channel=%s", s["id"], app_id, s["channel"])
-    if visit and visit.get("queue_no"):
+    if visit and visit.get("full"):
+        say = t("rationFull", L, shop=visit["office"]["name"], window=visit.get("window", ""), id=spoken_id(app_id))
+    elif visit and visit.get("queue_no"):
         say = t("rationDone", L, q=visit["queue_no"], shop=visit["office"]["name"], when=visit["when"], id=spoken_id(app_id))
     elif channel == "kiosk":
         say = t("doneKiosk", L, id=spoken_id(app_id), list=docs)

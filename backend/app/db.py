@@ -88,6 +88,8 @@ def init_postgres() -> bool:
                              ("visit_at", "DOUBLE PRECISION"), ("queue_no", "INTEGER")):
                 c.execute(f"ALTER TABLE applications ADD COLUMN IF NOT EXISTS {col} {typ}")
             c.execute("CREATE INDEX IF NOT EXISTS events_type ON events (type)")
+            c.execute("""CREATE TABLE IF NOT EXISTS availability (office_id TEXT PRIMARY KEY, day TEXT,
+                         start_min INTEGER, end_min INTEGER, updated DOUBLE PRECISION)""")
             # Cost observability: open "cost_report" in Supabase (Table Editor / SQL) to see real usage and ₹.
             # Prices: Sarvam list prices (speech-to-text ₹30/hour, text-to-speech ₹30 per 10K characters),
             # OpenAI gpt-4o-mini ($0.15 / $0.60 per 1M tokens) at an assumed ₹88 per USD.

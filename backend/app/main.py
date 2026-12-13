@@ -293,6 +293,40 @@ def _operator_ok(request: Request):
         raise HTTPException(401, "operator token required")
 
 
+class AvailabilityIn(BaseModel):
+    shop: str = Field(min_length=1, max_length=12)
+    start: str = Field(pattern=r"^\d{1,2}:\d{2}$")  # "16:00"
+    end: str = Field(pattern=r"^\d{1,2}:\d{2}$")
+
+
+def _mins(hhmm: str) -> int:
+    h, m = hhmm.split(":")
+    return int(h) * 60 + int(m)
+
+
+@app.get("/api/operator/availability")
+def get_availability(request: Request, shop: str):
+    """The officer's hours today at this ration shop, its 5-minute slots, and how many are left."""
+    _operator_ok(request)
+    win = store.get_availability(f"shop:{shop.strip()}")
+    return {"shop": shop, "set": bool(win), **({k: win[k] for k in ("start", "end", "start_min", "end_min", "booked", "left",
+                                                                    "minutes_per_person")} | {"slots": len(win["slots"])} if win else {})}
+
+
+@app.post("/api/operator/availability")
+def set_availability(request: Request, body: AvailabilityIn):
+    """Officer: 'I am available today from 16:00 to 17:00' -> 12 slots of 5 minutes; the 13th person is told it is full."""
+    _operator_ok(request)
+    s, e = _mins(body.start), _mins(body.end)
+    if not (0 <= s < e <= 24 * 60):
+        raise HTTPException(422, "end must be after start")
+    shop = re.sub(r"\D", "", body.shop)
+    if not shop:
+        raise HTTPException(422, "shop number")
+    store.set_availability(f"shop:{shop}", s, e)
+    return get_availability(request, shop)
+
+
 @app.get("/api/operator/queue")
 def operator_queue(request: Request):
     """The officer's desk inbox: applications waiting to be verified and filed, newest first."""
