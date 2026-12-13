@@ -98,7 +98,7 @@ export default function Live() {
               </div>
             )}
             {main.visit && (
-              <div className="live-done live-visit">🗓 Comes <b>{main.visit.when_en}</b> · 📍 {main.visit.office.name_en}</div>
+              <div className="live-done live-visit">{main.visit.queue_no ? <>🎫 Queue <b className="live-q-no">#{main.visit.queue_no}</b> · </> : '🗓 '}Comes <b>{main.visit.when_en}</b> · {main.visit.queue_no ? '🏪' : '📍'} {main.visit.office.name_en}</div>
             )}
             {main.checked && (
               <div className="live-done live-status">🔎 Status check by phone · <b>{main.checked.id}</b> → {main.checked.status}</div>

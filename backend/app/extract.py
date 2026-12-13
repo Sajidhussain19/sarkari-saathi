@@ -490,6 +490,12 @@ def validate(ftype: str, value) -> str | None:
     elif ftype == "account":
         if not re.fullmatch(r"\d{9,18}", v):
             return "bad_account"
+    elif ftype == "shop":
+        if not re.fullmatch(r"\d{3,10}", v):
+            return "bad_shop"
+    elif ftype == "card":
+        if not re.fullmatch(r"\d{6,15}", v):
+            return "bad_card"
     elif ftype == "ifsc":
         if not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", v):
             return "bad_ifsc"
@@ -517,7 +523,7 @@ def extract_field(ftype: str, text: str, today: date | None = None) -> dict:
         elif len(d) == 11 and d.startswith("0"):
             d = d[1:]
         value = d
-    elif ftype in ("aadhaar", "account"):
+    elif ftype in ("aadhaar", "account", "shop", "card"):
         value = digits_from_speech(text, loose=True)
     elif ftype == "ifsc":
         value = parse_ifsc(text)

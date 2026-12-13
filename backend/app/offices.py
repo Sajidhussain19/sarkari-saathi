@@ -120,3 +120,45 @@ def when(ts: float, lang: str, now: dt.datetime | None = None) -> str:
 def public(o: dict, lang: str = "en") -> dict:
     return {"id": o["id"], "kind": o["kind"], "name": o["name"].get(lang) or o["name"]["en"], "name_en": o["name"]["en"],
             "area": o["area"].get(lang) or o["area"]["en"]}
+
+
+# ------------------------------------------------------------------ ration shops (fair price shops)
+# Typical hours: 8 AM-12 noon and 4-8 PM, every day during distribution. A few minutes per family
+# (fingerprint on the e-PoS machine, weighing). From home the earliest suggested time is 30 minutes away.
+RATION_SESSIONS = [(dt.time(8, 0), dt.time(12, 0)), (dt.time(16, 0), dt.time(20, 0))]
+RATION_MINUTES = int(os.getenv("RATION_MINUTES_PER_FAMILY", "4"))
+RATION_LEAD = 30
+
+
+def shop_office(shop: str, lang: str = "en") -> dict:
+    names = {"en": f"Ration shop No. {shop}", "hi": f"राशन दुकान नं. {shop}", "te": f"రేషన్ షాపు నం. {shop}"}
+    return {"id": f"shop:{shop}", "kind": "Ration shop", "name": names.get(lang, names["en"]), "name_en": names["en"], "area": ""}
+
+
+def _ration_open_at(t: dt.datetime) -> dt.datetime:
+    for _ in range(10):
+        for start, end in RATION_SESSIONS:
+            last = (dt.datetime.combine(t.date(), end, IST) - dt.timedelta(minutes=RATION_MINUTES)).time()
+            if t.time() < start:
+                return dt.datetime.combine(t.date(), start, IST)
+            if start <= t.time() <= last:
+                return t
+        t = dt.datetime.combine(t.date() + dt.timedelta(days=1), dt.time(0, 0), IST)
+    return t
+
+
+def estimate_ration(booked: list[float], at_office: bool = False, now: dt.datetime | None = None) -> float:
+    """Time to come to the ration shop: after everyone already booked there, in 5-minute steps."""
+    now = (now or dt.datetime.now(IST)).astimezone(IST)
+    t = _ration_open_at(_round_up(now + dt.timedelta(minutes=0 if at_office else RATION_LEAD), 5))
+    for b in sorted(booked):
+        bt = dt.datetime.fromtimestamp(b, IST)
+        if bt + dt.timedelta(minutes=RATION_MINUTES) > t and bt < t + dt.timedelta(minutes=RATION_MINUTES):
+            t = _ration_open_at(_round_up(bt + dt.timedelta(minutes=RATION_MINUTES), 5))
+    return t.timestamp()
+
+
+def queue_number(visit_at: float, booked: list[float]) -> int:
+    """Place in that day's queue at the shop: everyone booked earlier the same day, plus one."""
+    day = dt.datetime.fromtimestamp(visit_at, IST).date()
+    return 1 + sum(1 for b in booked if b < visit_at and dt.datetime.fromtimestamp(b, IST).date() == day)

@@ -13,21 +13,21 @@ MENU = (
 
 T = {
     "welcome": {
-        "hi": "मैं सरकारी साथी हूँ। मैं फ़ोन पर ही बोलकर आपका पेंशन फ़ॉर्म तैयार कर दूँगी। किसी भी समय दोबारा सुनने के लिए शून्य दबाइए, "
-              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे दिखाई नहीं देता, मुझे पेंशन चाहिए। पहले किया आवेदन देखना हो तो नौ दबाइए।",
-        "te": "నేను సర్కారీ సాథీని. ఫోన్‌లో మాట్లాడితేనే మీ పింఛను ఫారం సిద్ధం చేస్తాను. ఎప్పుడైనా మళ్ళీ వినడానికి సున్నా నొక్కండి, "
-              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు కళ్ళు కనిపించవు, పింఛను కావాలి. ఇదివరకు చేసిన దరఖాస్తు స్థితి కోసం తొమ్మిది నొక్కండి.",
-        "en": "I am Sarkari Saathi. I will prepare your pension form right here on the phone, just by talking. Press zero any time to hear "
-              "something again, and star to go back. Tell me, what do you need help with? For example, I am blind, I need a pension. To check an application you already made, press nine.",
+        "hi": "मैं सरकारी साथी हूँ। मैं फ़ोन पर ही बोलकर आपका सरकारी फ़ॉर्म भर दूँगी, जैसे राशन लेने का टोकन। किसी भी समय दोबारा सुनने के लिए शून्य दबाइए, "
+              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे राशन लेना है। पहले किया आवेदन देखना हो तो नौ दबाइए।",
+        "te": "నేను సర్కారీ సాథీని. ఫోన్‌లో మాట్లాడితేనే మీ ప్రభుత్వ ఫారం నింపుతాను, రేషన్ టోకెన్ లాంటివి. ఎప్పుడైనా మళ్ళీ వినడానికి సున్నా నొక్కండి, "
+              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు రేషన్ తీసుకోవాలి. ఇదివరకు చేసిన దరఖాస్తు స్థితి కోసం తొమ్మిది నొక్కండి.",
+        "en": "I am Sarkari Saathi. I will fill your government form right here on the phone, just by talking, like a ration pickup token. Press zero any time to hear "
+              "something again, and star to go back. Tell me, what do you need help with? For example, I want to collect my ration. To check an application you already made, press nine.",
     },
     # Kiosk at the office: screen + headphones. Same questions, touch instead of keys.
     "welcomeKiosk": {
         "hi": "नमस्ते, मैं सरकारी साथी हूँ। मैं आपका फ़ॉर्म भर दूँगी, आप बस बोलिए, या स्क्रीन पर बटन दबाइए। हर सवाल स्क्रीन पर लिखा भी दिखेगा। "
-              "बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे वृद्धावस्था पेंशन चाहिए। पहले किया आवेदन देखना हो तो बोलिए: मेरा आवेदन कहाँ तक पहुँचा।",
+              "बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे राशन लेना है। पहले किया आवेदन देखना हो तो बोलिए: मेरा आवेदन कहाँ तक पहुँचा।",
         "te": "నమస్తే, నేను సర్కారీ సాథీని. మీ ఫారం నేను నింపుతాను, మీరు మాట్లాడండి, లేదా స్క్రీన్‌పై బటన్ నొక్కండి. ప్రతి ప్రశ్న స్క్రీన్‌పై కూడా కనిపిస్తుంది. "
-              "చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి. ఇదివరకు చేసిన దరఖాస్తు గురించి తెలుసుకోవాలంటే, నా దరఖాస్తు స్థితి అనండి.",
+              "చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు రేషన్ తీసుకోవాలి. ఇదివరకు చేసిన దరఖాస్తు గురించి తెలుసుకోవాలంటే, నా దరఖాస్తు స్థితి అనండి.",
         "en": "Hello, I am Sarkari Saathi. I will fill your form. Just speak, or tap the buttons on the screen. Every question is also written on the screen. "
-              "Tell me, what do you need help with? For example, I need an old-age pension. To check an application you already made, say: my application status.",
+              "Tell me, what do you need help with? For example, I want to collect my ration. To check an application you already made, say: my application status.",
     },
     "yesTouch": {
         "hi": "हाँ या ना बोलिए, या स्क्रीन पर दबाइए।", "te": "అవును లేదా కాదు అనండి, లేదా స్క్రీన్‌పై నొక్కండి.", "en": "Say yes or no, or tap it on the screen.",
@@ -54,14 +54,14 @@ T = {
         "en": "Say it, or type it on the keypad and press hash at the end.",
     },
     "intentUnknown": {
-        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं दिव्यांग, वृद्धावस्था और विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "Sorry, I did not understand. Right now I can help with the disability, old-age and widow pensions. Which one do you need?",
+        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं राशन टोकन और दिव्यांग, वृद्धावस्था, विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
+        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం రేషన్ టోకెన్, దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
+        "en": "Sorry, I did not understand. Right now I can help with ration pickup tokens and the disability, old-age and widow pensions. Which one do you need?",
     },
     "comingSoon": {
-        "hi": "{s} जल्द आ रहा है। अभी मैं दिव्यांग, वृद्धावस्था और विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "{s} త్వరలో వస్తుంది. ప్రస్తుతం దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "{s} is coming soon. Right now I can help with the disability, old-age and widow pensions. Which one do you need?",
+        "hi": "{s} जल्द आ रहा है। अभी मैं राशन टोकन और दिव्यांग, वृद्धावस्था, विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
+        "te": "{s} త్వరలో వస్తుంది. ప్రస్తుతం రేషన్ టోకెన్, దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
+        "en": "{s} is coming soon. Right now I can help with ration pickup tokens and the disability, old-age and widow pensions. Which one do you need?",
     },
     "confirmScheme": {
         "hi": "आप {s} के लिए आवेदन करना चाहते हैं, सही?",
@@ -192,6 +192,25 @@ T = {
         "te": "కౌంటర్ వద్ద మీ వంతు: {when}.",
         "en": "Your turn at the counter: {when}.",
     },
+    # Ration pickup: queue number and time, instead of standing in line for hours.
+    "rationDone": {
+        "hi": "हो गया! आपका राशन टोकन बन गया। कतार में आपका नंबर है {q}। {shop} पर आइए {when}। तब तक घर पर रहिए, लाइन में खड़े होने की ज़रूरत नहीं। "
+              "अपना राशन कार्ड साथ लाइए। आपका टोकन नंबर है {id}। धन्यवाद!",
+        "te": "అయిపోయింది! మీ రేషన్ టోకెన్ సిద్ధం. క్యూలో మీ నంబర్ {q}. {shop}కి రండి: {when}. అప్పటి వరకు ఇంట్లోనే ఉండండి, లైన్‌లో నిలబడాల్సిన అవసరం లేదు. "
+              "మీ రేషన్ కార్డు తీసుకురండి. మీ టోకెన్ నంబర్ {id}. ధన్యవాదాలు!",
+        "en": "Done! Your ration token is ready. Your number in the queue is {q}. Please come to {shop} {when}. "
+              "Stay home until then, no need to stand in the line. Bring your ration card. Your token number is {id}. Thank you!",
+    },
+    "rationSms": {
+        "hi": "सरकारी साथी: राशन टोकन {id}. कतार नंबर {q}. {shop}, {when}. राशन कार्ड साथ लाएँ।",
+        "te": "సర్కారీ సాథీ: రేషన్ టోకెన్ {id}. క్యూ నంబర్ {q}. {shop}, {when}. రేషన్ కార్డు తీసుకురండి.",
+        "en": "Sarkari Saathi: ration token {id}. Queue number {q}. {shop}, {when}. Bring your ration card.",
+    },
+    "rationStatus": {
+        "hi": "आपका राशन टोकन तैयार है। कतार में आपका नंबर {q} है। {shop} पर आइए {when}। धन्यवाद।",
+        "te": "మీ రేషన్ టోకెన్ సిద్ధంగా ఉంది. క్యూలో మీ నంబర్ {q}. {shop}కి రండి: {when}. ధన్యవాదాలు.",
+        "en": "Your ration token is ready. Your number in the queue is {q}. Please come to {shop} {when}. Thank you.",
+    },
 }
 
 # Same meaning as the web app's error messages, worded for the phone.
@@ -216,6 +235,8 @@ ERRORS = {
         "te": "ఈ ఆధార్ నంబర్ సరిగ్గా లేదు, ఒక అంకె తప్పుగా వినిపించి ఉండవచ్చు. కార్డు చూసి మళ్ళీ చెప్పండి, లేదా బటన్లతో నొక్కండి.",
         "en": "That Aadhaar number does not look valid; one digit may have been misheard. Read it from the card again, or type it on the keypad.",
     },
+    "bad_shop": {"hi": "दुकान नंबर समझ नहीं आया। राशन कार्ड पर लिखा दुकान नंबर एक-एक अंक बोलिए।", "te": "షాపు నంబర్ అర్థం కాలేదు. రేషన్ కార్డుపై ఉన్న షాపు నంబర్ ఒక్కో అంకె చెప్పండి.", "en": "I could not get the shop number. Please say the shop number on your ration card, one digit at a time."},
+    "bad_card": {"hi": "राशन कार्ड नंबर पूरा नहीं आया। कार्ड देखकर एक-एक अंक बोलिए, या बटन से दबाइए।", "te": "రేషన్ కార్డు నంబర్ పూర్తిగా రాలేదు. కార్డు చూసి ఒక్కో అంకె చెప్పండి, లేదా బటన్లతో నొక్కండి.", "en": "I did not get the full ration card number. Read it from the card one digit at a time, or type it."},
     "bad_account": {"hi": "खाता नंबर नौ से अठारह अंकों का होता है। पासबुक देखकर बोलिए।", "te": "ఖాతా నంబర్ తొమ్మిది నుండి పద్దెనిమిది అంకెలు. పాస్‌బుక్ చూసి చెప్పండి.", "en": "An account number has nine to eighteen digits. Read it from your passbook."},
     "bad_ifsc": {"hi": "IFSC कोड में ग्यारह अक्षर होते हैं। एक-एक अक्षर बोलिए।", "te": "IFSC కోడ్‌లో పదకొండు అక్షరాలు ఉంటాయి. ఒక్కో అక్షరం చెప్పండి.", "en": "An IFSC code has eleven characters. Say them one at a time."},
     "bad_date": {"hi": "तारीख, महीना और साल बताइए।", "te": "తేదీ, నెల, సంవత్సరం చెప్పండి.", "en": "Please say the day, month and year."},
@@ -248,6 +269,8 @@ def spoken(ftype: str, value: str | None, lang: str) -> str:
         return groups(v, 5)
     if ftype == "account":
         return groups(v, 3)
+    if ftype in ("card", "shop"):
+        return groups(v, 4)
     if ftype == "ifsc":
         return " ".join(v)
     if ftype == "date":

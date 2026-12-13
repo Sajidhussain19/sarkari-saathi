@@ -34,9 +34,11 @@ SCHEMES = {
                      "కళ్ళు కనిపించ", "చూపు లేదు", "కనిపించదు", "చెవిటి", "వినిపించదు", "నడవలే", "సదరం"],
     },
     "ration_card": {
-        "name": {"hi": "राशन कार्ड", "te": "రేషన్ కార్డు", "en": "Ration Card"},
-        "available": False,
-        "keywords": ["ration", "राशन", "రేషన్"],
+        "name": {"hi": "राशन लेने का टोकन", "te": "రేషన్ తీసుకునే టోకెన్", "en": "Ration pickup token"},
+        "available": True,
+        "keywords": ["ration", "rashan", "raashan", "ration shop", "fair price", "rice", "chawal", "biyyam", "kota",
+                     "राशन", "राशन की दुकान", "कोटा", "चावल", "गेहूं", "रेशन",
+                     "రేషన్", "రేషను", "రేషన్ షాపు", "బియ్యం", "కోటా", "రేషన్ కార్డ్", "రేషన్ కార్డు"],
     },
     "pm_kisan": {
         "name": {"hi": "पीएम किसान", "te": "పీఎం కిసాన్", "en": "PM-Kisan"},
@@ -145,6 +147,36 @@ DISABILITY_ELIGIBILITY = [
 
 # type: text | name | date | age | phone | aadhaar | account | ifsc
 FIELDS = [
+    # ---- Ration pickup: four questions, then a queue number and a time to come
+    {
+        "id": "ration_shop", "type": "shop", "icon": "🏪",
+        "label": {"hi": "राशन दुकान नंबर", "te": "రేషన్ షాపు నంబర్", "en": "Ration shop number"},
+        "q": {"hi": "आपकी राशन दुकान का नंबर क्या है?", "te": "మీ రేషన్ షాపు నంబర్ ఎంత?", "en": "What is your ration shop number?"},
+        "example": {"hi": "राशन कार्ड पर लिखा दुकान नंबर, जैसे: 2104", "te": "రేషన్ కార్డుపై ఉన్న షాపు నంబర్, ఉదా: 2104",
+                    "en": "The shop number on your ration card, for example: 2104"},
+    },
+    {
+        "id": "ration_card_no", "type": "card", "icon": "🎫",
+        "label": {"hi": "राशन कार्ड नंबर", "te": "రేషన్ కార్డు నంబర్", "en": "Ration card number"},
+        "q": {"hi": "आपका राशन कार्ड नंबर बताइए।", "te": "మీ రేషన్ కార్డు నంబర్ చెప్పండి.", "en": "Please tell me your ration card number."},
+        "example": {"hi": "कार्ड पर लिखा नंबर, एक-एक अंक बोलिए", "te": "కార్డుపై ఉన్న నంబర్, ఒక్కో అంకె చెప్పండి",
+                    "en": "The number on the card, one digit at a time"},
+    },
+    {
+        "id": "head_name", "type": "name", "icon": "👨‍👩‍👧",
+        "label": {"hi": "परिवार के मुखिया का नाम", "te": "కుటుంబ పెద్ద పేరు", "en": "Head of family"},
+        "q": {"hi": "राशन कार्ड पर परिवार के मुखिया का नाम क्या है?", "te": "రేషన్ కార్డులో కుటుంబ పెద్ద పేరు ఏమిటి?",
+              "en": "What is the name of the head of the family on the ration card?"},
+        "example": {"hi": "जैसे: रामय्या", "te": "ఉదా: రామయ్య", "en": "For example: Ramaiah"},
+    },
+    {
+        "id": "visitor_name", "type": "name", "icon": "🚶",
+        "label": {"hi": "राशन लेने कौन आएगा", "te": "రేషన్ తీసుకోవడానికి ఎవరు వస్తారు", "en": "Person collecting"},
+        "q": {"hi": "राशन लेने कौन आएगा? उनका नाम बताइए।", "te": "రేషన్ తీసుకోవడానికి ఎవరు వస్తారు? వారి పేరు చెప్పండి.",
+              "en": "Who will come to collect the ration? Please tell me their name."},
+        "example": {"hi": "कार्ड में लिखे परिवार का कोई भी सदस्य", "te": "కార్డులో ఉన్న కుటుంబ సభ్యులెవరైనా",
+                    "en": "Any family member listed on the card"},
+    },
     {
         "id": "full_name", "type": "name", "icon": "👩",
         "label": {"hi": "आपका नाम", "te": "మీ పేరు", "en": "Your name"},
@@ -234,6 +266,7 @@ FIELDS = [
 ]
 
 DOCUMENTS = [
+    {"id": "ration_card_doc", "icon": "🎫", "label": {"hi": "राशन कार्ड", "te": "రేషన్ కార్డు", "en": "Ration card"}},
     {"id": "aadhaar_card", "icon": "🪪", "label": {"hi": "आधार कार्ड", "te": "ఆధార్ కార్డు", "en": "Aadhaar card"}},
     {"id": "death_certificate", "icon": "📄", "label": {"hi": "पति का मृत्यु प्रमाण पत्र", "te": "భర్త మరణ ధృవీకరణ పత్రం", "en": "Husband's death certificate"}},
     {"id": "age_proof", "icon": "🎂", "label": {"hi": "उम्र का प्रमाण (वोटर कार्ड या जन्म प्रमाण पत्र)", "te": "వయస్సు రుజువు (ఓటర్ కార్డు లేదా జనన ధృవీకరణ)", "en": "Age proof (voter card or birth certificate)"}},
@@ -244,6 +277,26 @@ DOCUMENTS = [
 
 # "What does that mean?" — a plain explanation for every question, read before asking again.
 FIELD_HELP = {
+    "ration_shop": {
+        "hi": "राशन दुकान का नंबर आपके राशन कार्ड पर लिखा होता है, या दुकान के बोर्ड पर। सिर्फ़ अंक बोलिए या बटन से दबाइए।",
+        "te": "రేషన్ షాపు నంబర్ మీ రేషన్ కార్డుపై లేదా షాపు బోర్డుపై ఉంటుంది. అంకెలు మాత్రమే చెప్పండి, లేదా బటన్లతో నొక్కండి.",
+        "en": "The ration shop number is printed on your ration card or on the shop's board. Just say the digits, or type them.",
+    },
+    "ration_card_no": {
+        "hi": "राशन कार्ड के ऊपर लिखा लंबा नंबर। अक्षर छोड़ दीजिए, सिर्फ़ अंक बोलिए।",
+        "te": "రేషన్ కార్డు పైభాగంలో ఉన్న పొడవైన నంబర్. అక్షరాలు వదిలేసి, అంకెలు మాత్రమే చెప్పండి.",
+        "en": "The long number at the top of the ration card. Skip any letters, just say the digits.",
+    },
+    "head_name": {
+        "hi": "राशन कार्ड पर सबसे पहले जिसका नाम लिखा है, वही परिवार का मुखिया है।",
+        "te": "రేషన్ కార్డులో మొదట ఎవరి పేరు ఉందో వారే కుటుంబ పెద్ద.",
+        "en": "The first name printed on the ration card is the head of the family.",
+    },
+    "visitor_name": {
+        "hi": "कार्ड में लिखा परिवार का कोई भी सदस्य आ सकता है। दुकान पर उनका अंगूठा लगेगा।",
+        "te": "కార్డులో ఉన్న కుటుంబ సభ్యులెవరైనా రావచ్చు. షాపులో వారి వేలిముద్ర తీసుకుంటారు.",
+        "en": "Any family member on the card can come. Their fingerprint is taken at the shop.",
+    },
     "full_name": {
         "hi": "आपका वही नाम जो आधार कार्ड पर लिखा है।",
         "te": "మీ ఆధార్ కార్డులో ఉన్న పేరే చెప్పండి.",
@@ -332,6 +385,24 @@ FLOWS["disability_pension"] = {
     "documents": ["aadhaar_card", "disability_certificate", "passbook"],
     "min_age": 18,
 }
+# Ration pickup: no eligibility questions (they already have a card); the answer is a queue number and a time.
+FLOWS["ration_card"] = {
+    "eligibility": [],
+    "fields": ["ration_shop", "ration_card_no", "head_name", "visitor_name"],
+    "documents": ["ration_card_doc"],
+    "min_age": 0,
+    "queue": True,
+    "consent": {
+        "hi": "राशन का टोकन बनाने के लिए मैं चार बातें पूछूँगी: दुकान नंबर, राशन कार्ड नंबर, मुखिया का नाम, और कौन लेने आएगा। "
+              "यह जानकारी सिर्फ़ राशन दुकान को दिखेगी। क्या आप तैयार हैं?",
+        "te": "రేషన్ టోకెన్ కోసం నాలుగు విషయాలు అడుగుతాను: షాపు నంబర్, రేషన్ కార్డు నంబర్, కుటుంబ పెద్ద పేరు, ఎవరు తీసుకోవడానికి వస్తారు. "
+              "ఈ వివరాలు రేషన్ షాపుకు మాత్రమే కనిపిస్తాయి. సిద్ధమా?",
+        "en": "For your ration token I will ask four things: the shop number, the ration card number, the head of the family, "
+              "and who will come to collect. Only the ration shop sees this. Shall we start?",
+    },
+}
+# Ration first: it is what most people come for.
+SCHEMES = {"ration_card": SCHEMES.pop("ration_card"), **SCHEMES}
 for _k, _flow in FLOWS.items():
     SCHEMES[_k]["available"] = True
 
@@ -351,7 +422,8 @@ def public_config():
                 "name": v["name"],
                 "available": k in FLOWS,
                 **({"eligibility": FLOWS[k]["eligibility"], "fields": FLOWS[k]["fields"],
-                    "documents": FLOWS[k]["documents"], "min_age": FLOWS[k]["min_age"]} if k in FLOWS else {}),
+                    "documents": FLOWS[k]["documents"], "min_age": FLOWS[k]["min_age"],
+                    "queue": bool(FLOWS[k].get("queue")), "consent": FLOWS[k].get("consent")} if k in FLOWS else {}),
             }
             for k, v in SCHEMES.items()
         },

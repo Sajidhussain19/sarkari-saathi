@@ -21,7 +21,7 @@ log = logging.getLogger("saathi.call")
 SESSIONS: dict[str, dict] = {}
 TTL = 2 * 3600
 MAX_SILENCE = 3
-NUMERIC = ("phone", "aadhaar", "account", "age")
+NUMERIC = ("phone", "aadhaar", "account", "age", "shop", "card")
 _TE = re.compile(r"[ఀ-౿]")
 _DEVA = re.compile(r"[ऀ-ॿ]")
 # "Where is my application?" in the caller's words.
@@ -38,6 +38,8 @@ _CHECKS = {
     "aadhaar": [("bad_aadhaar_start", "does not start with 0 or 1"), ("bad_aadhaar", "12 digits"),
                 ("bad_aadhaar_check", "Verhoeff check digit"), (None, "only last 4 digits will be stored")],
     "account": [("bad_account", "9-18 digits")],
+    "shop": [("bad_shop", "shop number, 3-10 digits")],
+    "card": [("bad_card", "ration card number, 6-15 digits")],
     "ifsc": [("bad_ifsc", "4 letters + 0 + 6 characters")],
     "date": [("bad_date", "real calendar date, not in the future")],
 }
@@ -118,7 +120,8 @@ def _question(s) -> str:
     if p == "offerOldAge":
         return t("offerOldAge", L)
     if p == "consent":
-        return f'{t("consent", L)} {_k(s, "yesKeys")}'
+        own = (_flow(s).get("consent") or {}).get(L)
+        return f'{own or t("consent", L)} {_k(s, "yesKeys")}'
     if p == "status":
         return f'{t("statusAsk", L)} {_k(s, "numKeys")}'
     if p == "field":
@@ -218,6 +221,8 @@ def _back(s) -> dict:
     if p == "field":
         return _go(s, phase="consent")
     if p == "consent":
+        if not _flow(s)["eligibility"]:
+            return _go(s, phase="confirmScheme")
         return _go(s, phase="elig", elig=len(_flow(s)["eligibility"]) - 1)
     if p == "elig" and s["elig"] > 0:
         return _go(s, elig=s["elig"] - 1)
@@ -319,6 +324,8 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
     if p == "confirmScheme":
         if ans:
             _event(s, "scheme")
+            if not _flow(s)["eligibility"]:  # ration pickup: nothing to check, straight to the four questions
+                return _go(s, phase="consent")
             return _go(s, t("eligIntro", L), phase="elig", elig=0)
         return _go(s, phase="intent", scheme=None)
     if p == "elig":
@@ -409,7 +416,9 @@ def _status_answer(s, text: str, digits: str) -> dict:
     say = t(f'status_{app["status"]}', L, name=name, scheme=SCHEMES[app["scheme"]]["name"][L], id=spoken_id(app["id"]),
             reason=app.get("reason") or "")
     v = store.visit_info(app, L) if app["status"] == "prepared" else None
-    if v:
+    if v and v.get("queue_no"):
+        say = t("rationStatus", L, q=v["queue_no"], shop=v["office"]["name"], when=v["when"])
+    elif v:
         say += " " + t("visit", L, office=v["office"]["name"], when=v["when"])
     return _reply(s, " ".join(say.split()), end=True)
 
@@ -479,12 +488,16 @@ async def _finish(s, allow_llm: bool = True) -> dict:
     if s.get("caller") and s["channel"] == "twilio":
         from . import telephony  # optional; only for a real phone line
         sms = t("sms", L, scheme=SCHEMES[s["scheme"]]["name"][L], id=app_id)
-        if visit:
+        if visit and visit.get("queue_no"):
+            sms = t("rationSms", L, q=visit["queue_no"], shop=visit["office"]["name"], when=visit["when"], id=app_id)
+        elif visit:
             sms += " " + t("visit", L, office=visit["office"]["name"], when=visit["when"])
         sms_ok = telephony.send_sms(s["caller"], sms)
     s["phase"] = "done"
     log.info("call %s finished app=%s channel=%s", s["id"], app_id, s["channel"])
-    if channel == "kiosk":
+    if visit and visit.get("queue_no"):
+        say = t("rationDone", L, q=visit["queue_no"], shop=visit["office"]["name"], when=visit["when"], id=spoken_id(app_id))
+    elif channel == "kiosk":
         say = t("doneKiosk", L, id=spoken_id(app_id), list=docs)
         if visit:
             say += " " + t("visitKiosk", L, when=visit["when"])

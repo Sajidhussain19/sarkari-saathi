@@ -75,3 +75,13 @@ def test_offices_endpoint_puts_nearest_first():
 def test_chosen_office_is_kept():
     a = store.create("en", "old_age_pension", {"district": {"value": "Guntur"}}, [], office_id="lko-csc")
     assert store.get(a)["office_id"] == "lko-csc"
+
+
+def test_ration_shop_hours_and_queue():
+    # Sunday 11:50 from home: +30 min lands in the lunch gap, so the evening session at 4 PM.
+    assert hm(offices.estimate_ration([], now=at(2026, 12, 13, 11, 50))) == "Sun 16:00"
+    first = offices.estimate_ration([], now=at(2026, 12, 13, 7, 0))
+    second = offices.estimate_ration([first], now=at(2026, 12, 13, 7, 0))
+    assert [hm(first), hm(second)] == ["Sun 08:00", "Sun 08:05"]
+    assert offices.queue_number(second, [first]) == 2
+    assert hm(offices.estimate_ration([], now=at(2026, 12, 13, 19, 58))) == "Mon 08:00"

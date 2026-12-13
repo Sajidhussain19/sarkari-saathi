@@ -349,7 +349,8 @@ def test_samples_seeded_only_into_an_empty_desk(tmp_path, monkeypatch):
     try:
         assert st.seed_samples_if_empty() == 2 and st.seed_samples_if_empty() == 0
         assert {a["channel"] for a in st.list_all()} == {"phone", "kiosk"}
-        assert all(a["data"]["aadhaar"]["value"].startswith("XXXX") for a in st.list_all())
+        assert sorted(a["queue_no"] for a in st.list_all()) == [1, 2]
+        assert {a["office_id"] for a in st.list_all()} == {"shop:2104"}
     finally:
         monkeypatch.undo()
         importlib.reload(st)
@@ -462,3 +463,34 @@ def test_call_ends_with_office_and_visit_time():
     assert r["end"] and r["visit"]["office"]["name_en"] == "MeeSeva Centre, Guntur"
     assert "Please come" in r["say"] and r["visit"]["when"] in r["say"]
     assert {x["id"]: x for x in call.live()}[sid[-6:]]["visit"]["office"]["id"] == "gnt-meeseva"
+
+
+def test_ration_pickup_call_gives_queue_number_and_time_telugu():
+    sid = call.start("sim")["session"]
+    run(sid, digits="2")
+    r = run(sid, "నాకు రేషన్ తీసుకోవాలి")
+    assert r["phase"] == "confirmScheme"
+    r = run(sid, digits="1")
+    assert r["phase"] == "consent" and "షాపు నంబర్" in r["say"]  # no eligibility questions
+    r = run(sid, digits="1")
+    assert r["field"]["id"] == "ration_shop" and r["expect"] == "number"
+    for said in ["రెండు ఒకటి సున్నా నాలుగు", "rendu enimidi okati rendu mudu nalugu aidu aaru yedu enimidi tommidi sunna",
+                 "రామయ్య", "లక్ష్మమ్మ"]:
+        r = run(sid, said)
+        assert r["field"]["sub"] == "confirm", (said, r["say"])
+        r = run(sid, digits="1")
+    assert r["end"] and r["visit"]["queue_no"] >= 1
+    assert "క్యూలో మీ నంబర్" in r["say"] and "రేషన్ షాపు నం. 2104" in r["say"]
+    saved = store.get(r["app_id"])
+    assert saved["data"]["ration_card_no"]["value"] == "281234567890" and saved["office_id"] == "shop:2104"
+    # the next family at the same shop gets the next place
+    b = store.create("te", "ration_card", {"ration_shop": {"value": "2104"}}, [], channel="phone")
+    assert store.get(b)["queue_no"] == r["visit"]["queue_no"] + 1
+
+
+def test_ration_status_check_reads_queue_number():
+    a = store.create("en", "ration_card", {"ration_shop": {"value": "7788"}, "head_name": {"value": "Ramaiah"}}, [], channel="phone")
+    sid = call.start("sim")["session"]
+    run(sid, digits="3"); run(sid, digits="9")
+    r = run(sid, digits=a[3:].replace("-", "") + "#")
+    assert r["end"] and "queue is 1" in r["say"] and "Ration shop No. 7788" in r["say"]

@@ -80,9 +80,11 @@ function Saathi() {
   // The questions, fields and documents of the scheme she is applying for.
   const F = (st) => {
     const c = cfgRef.current
-    const sc = c.schemes[st.scheme || 'widow_pension']
+    const sc = c.schemes[st.scheme || 'ration_card']
     return {
       name: sc.name,
+      queue: !!sc.queue,
+      consent: sc.consent,
       elig: sc.eligibility,
       fields: sc.fields.map((id) => c.fields.find((f) => f.id === id)),
       docs: sc.documents.map((id) => c.documents.find((d) => d.id === id)),
@@ -139,7 +141,7 @@ function Saathi() {
     if (st.phase === 'confirmScheme') return t('confirmScheme', L, F(st).name[L])
     if (st.phase === 'elig') return F(st).elig[st.eligIdx].q[L]
     if (st.phase === 'offerOldAge') return t('offerOldAge', L)
-    if (st.phase === 'consent') return t('consent', L)
+    if (st.phase === 'consent') return F(st).consent?.[L] || t('consent', L)
     if (st.phase === 'field') {
       const f = F(st).fields[st.fieldIdx]
       return st.sub === 'confirm' ? t('youSaid', L, spoken(f.type, st.pending.value, L)) : f.q[L]
@@ -168,7 +170,8 @@ function Saathi() {
     if (st.fieldIdx + 1 < F(st).fields.length) {
       return go({ data, fieldIdx: st.fieldIdx + 1, sub: 'ask', pending: null, failures: 0, fallback: false })
     }
-    return go({ data, phase: 'docs', sub: 'ask', pending: null, failures: 0, fallback: false })
+    // Ration pickup has no photos to take: straight to the review.
+    return go({ data, phase: F(st).queue ? 'review' : 'docs', sub: 'ask', pending: null, failures: 0, fallback: false })
   }
 
   // ------------------------------------------------------------ the brain
@@ -214,7 +217,11 @@ function Saathi() {
         return go({ phase: 'confirmScheme', scheme: res.scheme })
       }
       case 'confirmScheme':
-        if (res.answer === true) { track('scheme'); return go({ phase: 'elig', eligIdx: 0 }, t('eligIntro', L)) }
+        if (res.answer === true) {
+          track('scheme')
+          if (!F(st).elig.length) return go({ phase: 'consent' })
+          return go({ phase: 'elig', eligIdx: 0 }, t('eligIntro', L))
+        }
         if (res.answer === false) return go({ phase: 'intent', scheme: null })
         return ask(t('sayYesNo', L))
       case 'elig': {
@@ -275,7 +282,7 @@ function Saathi() {
         if (res.answer === true || /aage|आगे|next|ముందుకు|skip|बाद/i.test(text)) return go({ phase: 'review' })
         return ask(promptFor(st))
       case 'review': {
-        if (res.answer === true) return chooseOffice()
+        if (res.answer === true) return F(st).queue ? submit(null) : chooseOffice()
         const lower = text.toLowerCase()
         const hit = FIELD_WORDS.find(([, words]) => words.some((w) => lower.includes(w)))
         if (hit) return editField(hit[0])
@@ -295,11 +302,11 @@ function Saathi() {
     if (st.phase === 'field' && st.sub === 'confirm') return go({ sub: 'ask', pending: null })
     if (st.phase === 'field' && st.fieldIdx > 0) return go({ fieldIdx: st.fieldIdx - 1, sub: 'ask', pending: null, failures: 0 })
     if (st.phase === 'field') return go({ phase: 'consent' })
-    if (st.phase === 'consent') return go({ phase: 'elig', eligIdx: F(st).elig.length - 1 })
+    if (st.phase === 'consent') return F(st).elig.length ? go({ phase: 'elig', eligIdx: F(st).elig.length - 1 }) : go({ phase: 'confirmScheme' })
     if (st.phase === 'elig' && st.eligIdx > 0) return go({ eligIdx: st.eligIdx - 1 })
     if (st.phase === 'elig' || st.phase === 'confirmScheme' || st.phase === 'offerOldAge') return go({ phase: 'intent', scheme: null })
     if (st.phase === 'docs') return go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' })
-    if (st.phase === 'review') return go({ phase: 'docs' })
+    if (st.phase === 'review') return F(st).queue ? go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' }) : go({ phase: 'docs' })
     if (st.phase === 'office') return go({ phase: 'review' })
     return ask(promptFor(st))
   }
@@ -335,7 +342,10 @@ function Saathi() {
       track('submitted', { ms: Date.now() - startedAt.current })
       set({ phase: 'done', appId: id, status: 'prepared', visit })
       setVoice('idle')
-      await say(t('done', L, id.split('').join(' ').replace(/-/g, ', ')) + (visit ? ' ' + t('visit', L, visit.office.name, visit.when) : ''))
+      const spokenId = id.split('').join(' ').replace(/-/g, ', ')
+      await say(visit?.queue_no
+        ? t('rationDone', L, visit.queue_no, visit.office.name, visit.when, spokenId)
+        : t('done', L, spokenId) + (visit ? ' ' + t('visit', L, visit.office.name, visit.when) : ''))
     } catch (e) {
       setVoice('idle')
       const bad = Object.keys(e.body?.errors || {})[0]
@@ -352,6 +362,7 @@ function Saathi() {
       const r = await api(`/api/applications/${encodeURIComponent(id)}?lang=${L}`)
       const visit = r.status === 'prepared' ? r.visit : null
       set({ status: r.status, appId: r.id, visit })
+      if (visit?.queue_no) return await say(t('rationStatus', L, visit.queue_no, visit.office.name, visit.when))
       await say(t(`status.${r.status}`, L) + (r.reason ? ` ${t('reasonPrefix', L)}${r.reason}` : '') + (visit ? ' ' + t('visit', L, visit.office.name, visit.when) : ''))
     } catch {
       await say(t('notHeard', L))
@@ -415,7 +426,7 @@ function Saathi() {
         <main className="home-main">
           <section className="home-hero">
             <h1>बोलिए, फ़ॉर्म हम भरेंगे<span>మాట్లాడండి, ఫారం మేం నింపుతాం · Speak, we fill the form</span></h1>
-            <p>For people with disabilities and people who cannot read: fill a government application just by speaking, from home or at the office, and it reaches the officer's desk with your visit time. No agent, no queue.</p>
+            <p>No more waiting hours in the ration line. Just speak: Saathi fills the form, sends it to your ration shop, and tells you your <b>number in the queue</b> and <b>when to come</b>. Built for people with disabilities and people who cannot read.</p>
             <div className="who">
               <span className="who-chip c1">🦯 Blind · low vision</span>
               <span className="who-chip c2">📖 Cannot read or write</span>
@@ -437,9 +448,9 @@ function Saathi() {
           {!browserCanListen && !(cloud && canRecord) && <p className="warn">{t('ui.noMic', 'en')}</p>}
           <div className="try">
             <b>Try saying · बोलकर देखें · చెప్పి చూడండి</b>
-            <span>English: “I am blind, I need a pension”</span>
-            <span>हिंदी: “मुझे दिखाई नहीं देता, पेंशन चाहिए”</span>
-            <span>తెలుగు: “నాకు కళ్ళు కనిపించవు, పింఛను కావాలి”</span>
+            <span>English: “I want to collect my ration”</span>
+            <span>हिंदी: “मुझे राशन लेना है”</span>
+            <span>తెలుగు: “నాకు రేషన్ తీసుకోవాలి”</span>
             <em>Use fake details. Allow the microphone when Chrome asks.</em>
           </div>
 
@@ -447,15 +458,15 @@ function Saathi() {
           <div className="tiles">
             <a className="tile t-call" href="/call"><i>📞</i><b>Call Saathi</b><span>Any basic phone. No app, no screen, no reading.</span></a>
             <a className="tile t-kiosk" href="/kiosk"><i>🎧</i><b>Office kiosk</b><span>Headphones + big text + touch, right at the office.</span></a>
-            <a className="tile t-visit" href="#start"><i>📍</i><b>Book your visit</b><span>Fill from home, choose your centre, get a time to come.</span></a>
-            <a className="tile t-desk" href="/operator"><i>🏢</i><b>Officer's desk</b><span>Applications arrive filled and checked.</span></a>
+            <a className="tile t-visit" href="#start"><i>🎫</i><b>Ration token</b><span>Shop number + card number → your queue number and time.</span></a>
+            <a className="tile t-desk" href="/operator"><i>🏪</i><b>Shop / office desk</b><span>Families arrive in order, already checked.</span></a>
             <a className="tile t-live" href="/live"><i>📺</i><b>Live office screen</b><span>Watch a form fill while someone talks.</span></a>
           </div>
           <TrackBox onCheck={startTrack} />
 
           <div className="next-up">
             <b>Same engine, next forms</b>
-            <span>🏥 Hospital OPD appointment</span><span>🍚 Ration card</span><span>🌾 PM-Kisan</span><span>📜 Certificates</span>
+            <span>🏥 Hospital OPD appointment</span><span>👵 Pensions (working)</span><span>🌾 PM-Kisan</span><span>📜 Certificates</span>
           </div>
           <p className="engine">{cloud ? '🎙️ Sarvam AI voice' : '🎙️ Browser voice (demo mode)'} · {cfg.providers.openai ? 'AI understanding on' : 'offline understanding'}</p>
         </main>
@@ -486,7 +497,7 @@ function Saathi() {
           {s.phase === 'field' && s.sub === 'confirm' && field && (
             <div className="confirm-card">
               <span>{field.icon} {field.label[lang]}</span>
-              <strong>{field.type === 'aadhaar' || field.type === 'account' ? spoken(field.type, s.pending.value, lang).replace(/ /g, '') : shown(field.type, s.pending.value, lang)}</strong>
+              <strong>{['aadhaar', 'account', 'card', 'shop'].includes(field.type) ? spoken(field.type, s.pending.value, lang).replace(/ /g, '') : shown(field.type, s.pending.value, lang)}</strong>
               {s.pending.value_en && s.pending.value_en !== s.pending.value && <em>{s.pending.value_en}</em>}
             </div>
           )}
@@ -503,7 +514,7 @@ function Saathi() {
           )}
 
           {s.phase === 'field' && s.sub === 'ask' && s.fallback && field && (
-            ['phone', 'aadhaar', 'account', 'age'].includes(field.type)
+            ['phone', 'aadhaar', 'account', 'age', 'shop', 'card'].includes(field.type)
               ? <Keypad onDone={(v) => tapAnswer(v)} label={t('ui.ok', lang)} />
               : <TextFallback onDone={(v) => tapAnswer(v)} label={t('ui.ok', lang)} placeholder={field.label[lang]} upper={field.type === 'ifsc'} />
           )}
@@ -540,7 +551,17 @@ function Saathi() {
           {(s.phase === 'done' || s.phase === 'track') && s.appId && (
             <div className="done">
               {s.phase === 'done' && <div className="confetti" aria-hidden>🎉</div>}
-              {s.visit && (
+              {s.visit?.queue_no && (
+                <div className="visit-card queue-card">
+                  <p className="visit-title">🎫 {t('ui.queueNo', lang)}</p>
+                  <p className="queue-no">{s.visit.queue_no}</p>
+                  <p className="visit-when">🕐 {s.visit.when}</p>
+                  <p className="visit-office">🏪 {s.visit.office.name}</p>
+                  <p className="visit-docs">✋ {t('ui.stayHome', lang)}</p>
+                  <p className="visit-note">{t('ui.estimate', lang)}</p>
+                </div>
+              )}
+              {s.visit && !s.visit.queue_no && (
                 <div className="visit-card">
                   <p className="visit-title">🗓 {t('ui.yourVisit', lang)}</p>
                   <p className="visit-when">🕐 {s.visit.when}</p>

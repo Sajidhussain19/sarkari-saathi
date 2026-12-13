@@ -21,6 +21,10 @@ PHRASES = {
            "my name is Ram Lal", "yes", "Shyam Lal", "yes", "sixty", "no, it is sixty eight", "yes", "Rampur", "yes", "Gaya", "yes",
            "9876543210", "yes", "234567890124", "yes", "334567891", "yes", "S B I N zero zero zero one two three four", "yes",
            "next", "okay", "yes"],
+    # Ration pickup in Telugu: shop number in Telugu words, card number in romanised Telugu.
+    "ration": ["నాకు రేషన్ తీసుకోవాలి", "అవును", "అవును", "రెండు ఒకటి సున్నా నాలుగు", "అవును",
+               "rendu enimidi okati rendu mudu nalugu aidu aaru yedu enimidi tommidi sunna", "అవును",
+               "రామయ్య", "అవును", "లక్ష్మమ్మ", "అవును", "సరే"],
 }[LANG]
 
 FAKE_SR = """
@@ -51,7 +55,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(BASE)
     pg.evaluate(f"window.__queue = {PHRASES!r}")
-    pg.locator(".lang-native", has_text={"hi": "हिंदी", "te": "తెలుగు", "en": "English"}[LANG]).click()
+    pg.locator(".lang-native", has_text={"hi": "हिंदी", "te": "తెలుగు", "en": "English", "ration": "తెలుగు"}[LANG]).click()
     t0 = time.time()
     try:
         pg.wait_for_selector(".track-id", timeout=240000)
@@ -60,6 +64,8 @@ with sync_playwright() as p:
         print("QR shown for the operator handoff")
         pg.wait_for_selector(".visit-card", timeout=5000)
         print("VISIT", pg.locator(".visit-when").inner_text(), "|", pg.locator(".visit-office").inner_text())
+        if pg.locator(".queue-no").count():
+            print("QUEUE NUMBER", pg.locator(".queue-no").inner_text())
     except Exception as e:
         print("FAILED", e)
         pg.screenshot(path="/tmp/voice_fail.png")

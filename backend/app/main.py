@@ -282,11 +282,12 @@ def operator_queue(request: Request):
     for a in store.list_all(60):
         if a["status"] != "prepared":
             continue
-        name = (a["data"].get("full_name") or {})
+        name = (a["data"].get("full_name") or a["data"].get("visitor_name") or a["data"].get("head_name") or {})
         out.append({"id": a["id"], "scheme": a["scheme"], "scheme_name": SCHEMES[a["scheme"]]["name"]["en"],
                     "name": name.get("value_en") or name.get("value"), "channel": a.get("channel") or "web",
                     "lang": a["lang"], "created": a["created"], "visit_at": a.get("visit_at"),
-                    "office": (offices.BY_ID.get(a.get("office_id") or "") or {}).get("name", {}).get("en")})
+                    "office": ((store.visit_info(a, "en") or {}).get("office") or {}).get("name_en"),
+                    "queue_no": a.get("queue_no")})
     out.sort(key=lambda x: x["visit_at"] or 0)
     return {"waiting": out}
 

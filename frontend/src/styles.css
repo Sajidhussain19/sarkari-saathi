@@ -500,3 +500,10 @@ li.filled .fval { animation: pop .45s ease; }
 .op-visit { color: #c2410c; font-weight: 700; }
 .op-visitbox { background: linear-gradient(135deg, #fff7ed, #fef3c7); border: 2px solid #fdba74; border-radius: 14px; padding: 10px 14px; font-size: 17px; margin: 10px 0 0; }
 .live-visit { background: linear-gradient(135deg, #fff7ed, #fde68a); color: #7c2d12; }
+.queue-card { background: linear-gradient(135deg, #16a34a, #0d9488 55%, #2563eb); box-shadow: 0 14px 30px rgb(13 148 136 / 30%); text-align: center; }
+.queue-no { font-size: 84px; font-weight: 800; line-height: 1; margin: 4px 0 !important; text-shadow: 0 4px 14px rgb(0 0 0 / 20%); }
+.kiosk-queue { background: linear-gradient(135deg, #16a34a, #0d9488); color: #fff; border-radius: 22px; padding: 12px 18px; margin: 8px 0; text-align: center; }
+.kiosk-queue .kiosk-token-label { color: #fff; opacity: .9; }
+.kiosk-qno { font-size: 96px; font-weight: 800; margin: 0; line-height: 1; }
+.kiosk-qwhen { font-size: 26px; font-weight: 700; margin: 6px 0 0; }
+.live-q-no { font-size: 34px; }

@@ -13,9 +13,9 @@ const S = {
     en: 'Hello, I am Sarkari Saathi. I will help you fill a government form just by speaking. Tell me, what do you need help with?',
   },
   welcomeHint: {
-    hi: 'जैसे: "मुझे दिखाई नहीं देता, पेंशन चाहिए"',
-    te: 'ఉదా: "నాకు కళ్ళు కనిపించవు, పింఛను కావాలి"',
-    en: 'For example: "I am blind, I need a pension"',
+    hi: 'जैसे: "मुझे राशन लेना है"',
+    te: 'ఉదా: "నాకు రేషన్ తీసుకోవాలి"',
+    en: 'For example: "I want to collect my ration"',
   },
   intentUnknown: {
     hi: 'माफ़ कीजिए, मैं समझ नहीं पाई। आप पेंशन, राशन कार्ड, किसान योजना या इलाज के बारे में पूछ सकती हैं।',
@@ -28,9 +28,9 @@ const S = {
     en: (s) => `You want to apply for ${s}, right?`,
   },
   comingSoon: {
-    hi: (s) => `${s} जल्द आ रहा है। अभी मैं दिव्यांग, वृद्धावस्था और विधवा पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
-    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛను ఫారాలు నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
-    en: (s) => `${s} is coming soon. Right now I can fill the disability, old-age and widow pension forms. Anything else I can help with?`,
+    hi: (s) => `${s} जल्द आ रहा है। अभी मैं राशन टोकन और दिव्यांग, वृद्धावस्था, विधवा पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
+    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం రేషన్ టోకెన్, దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛను ఫారాలు నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
+    en: (s) => `${s} is coming soon. Right now I can do ration pickup tokens and the disability, old-age and widow pension forms. Anything else I can help with?`,
   },
   offerOldAge: {
     hi: 'लेकिन अगर आपकी उम्र साठ साल या उससे ज़्यादा है, तो मैं वृद्धावस्था पेंशन का फ़ॉर्म भर सकती हूँ। क्या आपकी उम्र साठ साल या ज़्यादा है?',
@@ -107,6 +107,16 @@ const S = {
     te: (id) => `అభినందనలు! మీ దరఖాస్తు అధికారి డెస్క్‌కు పంపబడింది. మీ నంబర్ ${id}. ఏ ఏజెంట్‌కూ డబ్బు ఇవ్వకండి.`,
     en: (id) => `Congratulations! Your application has been sent to the officer's desk. Your number is ${id}. Do not pay any agent.`,
   },
+  rationDone: {
+    hi: (q, shop, when, id) => `हो गया! आपका राशन टोकन बन गया। कतार में आपका नंबर है ${q}। ${shop} पर आइए ${when}। तब तक घर पर रहिए, लाइन में खड़े होने की ज़रूरत नहीं। अपना राशन कार्ड साथ लाइए। टोकन नंबर ${id}।`,
+    te: (q, shop, when, id) => `అయిపోయింది! మీ రేషన్ టోకెన్ సిద్ధం. క్యూలో మీ నంబర్ ${q}. ${shop}కి రండి: ${when}. అప్పటి వరకు ఇంట్లోనే ఉండండి, లైన్‌లో నిలబడాల్సిన అవసరం లేదు. మీ రేషన్ కార్డు తీసుకురండి. టోకెన్ నంబర్ ${id}.`,
+    en: (q, shop, when, id) => `Done! Your ration token is ready. Your number in the queue is ${q}. Please come to ${shop} ${when}. Stay home until then, no need to stand in the line. Bring your ration card. Token number ${id}.`,
+  },
+  rationStatus: {
+    hi: (q, shop, when) => `आपका राशन टोकन तैयार है। कतार में आपका नंबर ${q} है। ${shop} पर आइए ${when}।`,
+    te: (q, shop, when) => `మీ రేషన్ టోకెన్ సిద్ధంగా ఉంది. క్యూలో మీ నంబర్ ${q}. ${shop}కి రండి: ${when}.`,
+    en: (q, shop, when) => `Your ration token is ready. Your number in the queue is ${q}. Please come to ${shop} ${when}.`,
+  },
   officeAsk: {
     hi: (name, when) => `आप किस केंद्र पर जाएँगे? सबसे नज़दीकी है ${name}, जहाँ आप ${when} आ सकते हैं। इसे चुनने के लिए "हाँ" कहिए, या नीचे कोई दूसरा केंद्र दबाइए।`,
     te: (name, when) => `మీరు ఏ కేంద్రానికి వెళ్తారు? దగ్గరిది ${name}, అక్కడికి ${when} రావచ్చు. దీన్ని ఎంచుకోవడానికి "అవును" అనండి, లేదా కింద వేరే కేంద్రం నొక్కండి.`,
@@ -134,6 +144,8 @@ const S = {
     speaking: { hi: 'बोल रही हूँ…', te: 'మాట్లాడుతున్నాను…', en: 'Speaking…' },
     yes: { hi: 'हाँ', te: 'అవును', en: 'Yes' },
     no: { hi: 'ना', te: 'కాదు', en: 'No' },
+    queueNo: { hi: 'कतार में आपका नंबर', te: 'క్యూలో మీ నంబర్', en: 'Your number in the queue' },
+    stayHome: { hi: 'तब तक घर पर रहिए · राशन कार्ड साथ लाइए', te: 'అప్పటి వరకు ఇంట్లోనే ఉండండి · రేషన్ కార్డు తీసుకురండి', en: 'Stay home until then · bring your ration card' },
     chooseOffice: { hi: 'अपना केंद्र चुनिए', te: 'మీ కేంద్రం ఎంచుకోండి', en: 'Choose your centre' },
     nearest: { hi: 'सबसे नज़दीक', te: 'దగ్గరిది', en: 'Nearest' },
     comeAt: { hi: 'आने का समय', te: 'రావాల్సిన సమయం', en: 'Come at' },
@@ -197,6 +209,8 @@ const S = {
       te: 'ఈ పింఛనుకు వయస్సు తక్కువగా ఉంది. వయస్సు తప్పుగా వినిపిస్తే మళ్ళీ చెప్పండి.',
       en: 'This age is below the limit for this pension. If I heard it wrong, please say it again.',
     },
+    bad_shop: { hi: 'दुकान नंबर समझ नहीं आया। राशन कार्ड पर लिखा दुकान नंबर एक-एक अंक बोलिए।', te: 'షాపు నంబర్ అర్థం కాలేదు. రేషన్ కార్డుపై ఉన్న షాపు నంబర్ ఒక్కో అంకె చెప్పండి.', en: 'I could not get the shop number. Say the shop number on your ration card, one digit at a time.' },
+    bad_card: { hi: 'राशन कार्ड नंबर पूरा नहीं आया। कार्ड देखकर एक-एक अंक बोलिए, या बटन से दबाइए।', te: 'రేషన్ కార్డు నంబర్ పూర్తిగా రాలేదు. కార్డు చూసి ఒక్కో అంకె చెప్పండి, లేదా బటన్లతో నొక్కండి.', en: 'I did not get the full ration card number. Read it from the card one digit at a time, or type it.' },
     bad_account: { hi: 'खाता नंबर नौ से अठारह अंकों का होता है। पासबुक देखकर बोलिए।', te: 'ఖాతా నంబర్ 9 నుండి 18 అంకెలు. పాస్‌బుక్ చూసి చెప్పండి.', en: 'An account number has 9 to 18 digits. Read it from your passbook.' },
     bad_ifsc: { hi: 'IFSC कोड में ग्यारह अक्षर होते हैं, जैसे एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार।', te: 'IFSC కోడ్‌లో 11 అక్షరాలు ఉంటాయి, ఉదా: SBIN0001234.', en: 'An IFSC code has 11 characters, like S B I N zero zero zero one two three four.' },
     bad_date: { hi: 'तारीख, महीना और साल बताइए, जैसे "पंद्रह मार्च दो हज़ार चौबीस"।', te: 'తేదీ, నెల, సంవత్సరం చెప్పండి, ఉదా: "15 మార్చి 2024".', en: 'Please say the day, month and year, like "15 March 2024".' },
@@ -222,6 +236,7 @@ export function spoken(type, value, lang) {
   if (type === 'aadhaar') return groups(value, 4)
   if (type === 'phone') return groups(value, 5)
   if (type === 'account') return groups(value, 3)
+  if (type === 'card' || type === 'shop') return groups(value, 4)
   if (type === 'ifsc') return value.split('').join(' ')
   if (type === 'date') {
     const [y, m, d] = value.split('-').map(Number)

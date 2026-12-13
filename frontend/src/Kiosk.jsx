@@ -167,6 +167,13 @@ export default function Kiosk() {
           {mode === 'done' ? (
             <div className="kiosk-done">
               <p className="kiosk-sent" aria-live="polite">✓ {t('sent')}</p>
+              {r.visit?.queue_no && (
+                <div className="kiosk-queue">
+                  <p className="kiosk-token-label">🎫 Queue · कतार · క్యూ</p>
+                  <p className="kiosk-qno">{r.visit.queue_no}</p>
+                  <p className="kiosk-qwhen">🕐 {r.visit.when}</p>
+                </div>
+              )}
               <p className="kiosk-token-label">{t('token')}</p>
               <p className="kiosk-token">{r.app_id}</p>
               {r.docs && <><p className="kiosk-token-label">{t('bring')}</p><ul className="kiosk-docs">{r.docs.map((d) => <li key={d}>📄 {d}</li>)}</ul></>}

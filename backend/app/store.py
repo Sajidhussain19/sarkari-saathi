@@ -29,7 +29,7 @@ RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "30"))
 STATUSES = ("prepared", "submitted", "verification", "approved", "rejected")
 
 _COLUMNS = {"channel": "TEXT", "portal_ref": "TEXT", "operator_at": "REAL", "consent_at": "REAL",
-            "office_id": "TEXT", "visit_at": "REAL"}
+            "office_id": "TEXT", "visit_at": "REAL", "queue_no": "INTEGER"}
 
 
 def _conn():
@@ -74,20 +74,34 @@ def next_visit(office_id: str, at_office: bool = False) -> float:
 
 def visit_info(a: dict, lang: str | None = None) -> dict | None:
     """Where and when the person should come, in their language."""
-    o = offices.BY_ID.get(a.get("office_id") or "")
-    if not o or not a.get("visit_at"):
-        return None
+    oid = a.get("office_id") or ""
     L = lang or a.get("lang") or "en"
-    return {"office": offices.public(o, L), "at": a["visit_at"], "when": offices.when(a["visit_at"], L),
-            "when_en": offices.when(a["visit_at"], "en")}
+    if oid.startswith("shop:"):
+        office = offices.shop_office(oid[5:], L)
+    elif oid in offices.BY_ID:
+        office = offices.public(offices.BY_ID[oid], L)
+    else:
+        return None
+    if not a.get("visit_at"):
+        return None
+    return {"office": office, "at": a["visit_at"], "when": offices.when(a["visit_at"], L),
+            "when_en": offices.when(a["visit_at"], "en"), "queue_no": a.get("queue_no")}
 
 
 def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "web", consent: bool = True,
            office_id: str | None = None) -> str:
     app_id = new_id()
-    if office_id not in offices.BY_ID:
-        office_id = offices.match((data.get("district") or {}).get("value"))
-    visit_at = next_visit(office_id, at_office=channel == "kiosk")
+    queue_no = None
+    shop = (data.get("ration_shop") or {}).get("value")
+    if shop:  # ration pickup: the shop from the card, a place in its queue and a time
+        office_id = f"shop:{shop}"
+        taken = booked(office_id)
+        visit_at = offices.estimate_ration(taken, at_office=channel == "kiosk")
+        queue_no = offices.queue_number(visit_at, taken)
+    else:
+        if office_id not in offices.BY_ID:
+            office_id = offices.match((data.get("district") or {}).get("value"))
+        visit_at = next_visit(office_id, at_office=channel == "kiosk")
     data = {k: dict(v) for k, v in data.items()}
     if "aadhaar" in data:
         data["aadhaar"]["value"] = mask_aadhaar(data["aadhaar"].get("value"))
@@ -95,10 +109,10 @@ def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "
     purge_old()
     with _conn() as c:
         c.execute(
-            "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at, office_id, visit_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at, office_id, visit_at, queue_no) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (app_id, time.time(), lang, scheme, json.dumps(data, ensure_ascii=False), json.dumps(docs),
-             "prepared", None, channel, time.time() if consent else None, office_id, visit_at),
+             "prepared", None, channel, time.time() if consent else None, office_id, visit_at, queue_no),
         )
     return app_id
 
@@ -218,15 +232,12 @@ def metrics() -> dict:
 
 # ------------------------------------------------------------------ demo samples
 _SAMPLES = [
-    ("te", "old_age_pension", "phone", {
-        "full_name": ("లక్ష్మమ్మ", "Lakshmamma"), "guardian_name": ("వెంకటయ్య", "Venkataiah"), "age": ("68", None),
-        "village": ("కొండాపూర్", "Kondapur"), "district": ("నల్గొండ", "Nalgonda"), "mobile": ("9876543210", None),
-        "aadhaar": ("234123412346", None), "bank_account": ("31245678901", None), "ifsc": ("SBIN0020123", None)}),
-    ("en", "disability_pension", "kiosk", {
-        "full_name": ("Suresh Kumar", "Suresh Kumar"), "guardian_name": ("Ram Lal", "Ram Lal"),
-        "disability_type": ("Cannot see (blind)", "Cannot see (blind)"), "age": ("45", None),
-        "village": ("Miyapur", "Miyapur"), "district": ("Rangareddy", "Rangareddy"), "mobile": ("9123456780", None),
-        "aadhaar": ("234123412346", None), "bank_account": ("50100234567", None), "ifsc": ("HDFC0001234", None)}),
+    ("te", "ration_card", "phone", {
+        "ration_shop": ("2104", None), "ration_card_no": ("281234567890", None),
+        "head_name": ("రామయ్య", "Ramaiah"), "visitor_name": ("లక్ష్మమ్మ", "Lakshmamma")}),
+    ("hi", "ration_card", "kiosk", {
+        "ration_shop": ("2104", None), "ration_card_no": ("100245678123", None),
+        "head_name": ("सुरेश कुमार", "Suresh Kumar"), "visitor_name": ("सुरेश कुमार", "Suresh Kumar")}),
 ]
 
 
