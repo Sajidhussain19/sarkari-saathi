@@ -129,6 +129,7 @@ export default function PhoneSim() {
               <p className="phone-big">{state === 'ended' ? 'Call ended' : 'Sarkari Saathi'}</p>
               <p className="phone-sub">{state === 'ended' ? mm : `${mm} · ${{ ringing: 'calling…', speaking: 'Saathi is speaking', listening: 'listening…', thinking: '…', keys: 'press # when done' }[state] || ''}`}</p>
               {keys && <p className="phone-keys">{keys}</p>}
+              {call.menu && <ul className="phone-menu">{call.menu.map((m) => <li key={m.id}><b>{m.key}</b> {m.icon} {m.name}</li>)}<li><b>9</b> 🔎 status</li></ul>}
               {state === 'listening' && <div className="phone-wave" aria-hidden><i /><i /><i /><i /><i /></div>}
             </>
           )}

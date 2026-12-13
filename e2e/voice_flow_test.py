@@ -22,7 +22,7 @@ PHRASES = {
            "9876543210", "yes", "234567890124", "yes", "334567891", "yes", "S B I N zero zero zero one two three four", "yes",
            "next", "okay", "yes"],
     # Ration pickup in Telugu: shop number in Telugu words, card number in romanised Telugu.
-    "ration": ["నాకు రేషన్ తీసుకోవాలి", "అవును", "అవును", "రెండు ఒకటి సున్నా నాలుగు", "అవును",
+    "ration": ["ఒకటి", "అవును", "రెండు ఒకటి సున్నా నాలుగు", "అవును",
                "rendu enimidi okati rendu mudu nalugu aidu aaru yedu enimidi tommidi sunna", "అవును",
                "రామయ్య", "అవును", "లక్ష్మమ్మ", "అవును", "సరే"],
 }[LANG]

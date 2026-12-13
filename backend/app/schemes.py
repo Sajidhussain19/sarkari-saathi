@@ -34,7 +34,7 @@ SCHEMES = {
                      "కళ్ళు కనిపించ", "చూపు లేదు", "కనిపించదు", "చెవిటి", "వినిపించదు", "నడవలే", "సదరం"],
     },
     "ration_card": {
-        "name": {"hi": "राशन लेने का टोकन", "te": "రేషన్ తీసుకునే టోకెన్", "en": "Ration pickup token"},
+        "name": {"hi": "राशन आवेदन", "te": "రేషన్ దరఖాస్తు", "en": "Ration application"},
         "available": True,
         "keywords": ["ration", "rashan", "raashan", "ration shop", "fair price", "rice", "chawal", "biyyam", "kota",
                      "राशन", "राशन की दुकान", "कोटा", "चावल", "गेहूं", "रेशन",
@@ -403,6 +403,15 @@ FLOWS["ration_card"] = {
 }
 # Ration first: it is what most people come for.
 SCHEMES = {"ration_card": SCHEMES.pop("ration_card"), **SCHEMES}
+# The first question: "Which application are you here for?" Key 1-4 on the phone, a button on screens.
+SERVICE_MENU = [
+    {"key": "1", "id": "ration_card", "icon": "🍚"},
+    {"key": "2", "id": "old_age_pension", "icon": "👵"},
+    {"key": "3", "id": "disability_pension", "icon": "♿"},
+    {"key": "4", "id": "widow_pension", "icon": "🤍"},
+]
+MENU_BY_KEY = {m["key"]: m["id"] for m in SERVICE_MENU}
+
 for _k, _flow in FLOWS.items():
     SCHEMES[_k]["available"] = True
 
@@ -429,4 +438,5 @@ def public_config():
         },
         "fields": FIELDS,
         "documents": DOCUMENTS,
+        "menu": [{**m, "name": SCHEMES[m["id"]]["name"]} for m in SERVICE_MENU],
     }

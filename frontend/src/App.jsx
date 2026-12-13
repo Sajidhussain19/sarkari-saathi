@@ -31,6 +31,11 @@ const FIELD_WORDS = [
   ['full_name', ['naam', 'नाम', 'name', 'పేరు']],
 ]
 
+const MENU_WORDS = {
+  1: 1, one: 1, 'एक': 1, 'ఒకటి': 1, okati: 1, 2: 2, two: 2, 'दो': 2, 'రెండు': 2, rendu: 2,
+  3: 3, three: 3, 'तीन': 3, 'మూడు': 3, mudu: 3, 4: 4, four: 4, 'चार': 4, 'నాలుగు': 4, nalugu: 4,
+}
+
 export default function App() {
   if (window.location.pathname.startsWith('/admin')) return <Admin />
   if (window.location.pathname.startsWith('/operator')) return <Operator />
@@ -211,6 +216,9 @@ function Saathi() {
 
     switch (st.phase) {
       case 'intent': {
+        // Just the menu number ("1", "ఒకటి", "एक", "one"): pick that service.
+        const n = MENU_WORDS[text.trim().toLowerCase().replace(/[.!।]/g, '')]
+        if (n && cfg.menu?.[n - 1]) return pickScheme(cfg.menu[n - 1].id)
         if (!res.scheme) return ask(t('intentUnknown', L))
         const sch = cfg.schemes[res.scheme]
         if (!sch.available) return ask(t('comingSoon', L, sch.name[L]))
@@ -309,6 +317,17 @@ function Saathi() {
     if (st.phase === 'review') return F(st).queue ? go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' }) : go({ phase: 'docs' })
     if (st.phase === 'office') return go({ phase: 'review' })
     return ask(promptFor(st))
+  }
+
+  // Picked from the menu: say the service's name, then straight to its questions.
+  const pickScheme = (id) => {
+    stopListening(); stopSpeaking()
+    const st = { ...sRef.current, scheme: id }
+    sRef.current = st
+    track('scheme')
+    const name = cfgRef.current.schemes[id].name[st.lang] + '.'
+    if (!F(st).elig.length) return go({ scheme: id, phase: 'consent' }, name)
+    return go({ scheme: id, phase: 'elig', eligIdx: 0 }, `${name} ${t('eligIntro', st.lang)}`)
   }
 
   const editField = (id) => {
@@ -492,6 +511,15 @@ function Saathi() {
       <main className="stage">
         <section className="talk">
           <div className="bubble saathi" key={lastSaathi?.text}>{lastSaathi?.text}</div>
+          {s.phase === 'intent' && cfg.menu && (
+            <div className="services" role="group" aria-label={t('whichApp', lang)}>
+              {cfg.menu.map((m) => (
+                <button key={m.id} className={`service s-${m.id}`} onClick={() => pickScheme(m.id)}>
+                  <i>{m.icon}</i><span>{m.name[lang]}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {s.phase === 'intent' && <p className="hint">{t('welcomeHint', lang)}</p>}
           {s.phase === 'field' && s.sub === 'ask' && field && <p className="hint">{field.icon} {field.example[lang]}</p>}
           {s.phase === 'field' && s.sub === 'confirm' && field && (

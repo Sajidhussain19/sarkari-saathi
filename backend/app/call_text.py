@@ -12,22 +12,27 @@ MENU = (
 )
 
 T = {
+    # First question after the language: which application are you here for? (a menu, by key, touch or voice)
     "welcome": {
-        "hi": "मैं सरकारी साथी हूँ। मैं फ़ोन पर ही बोलकर आपका सरकारी फ़ॉर्म भर दूँगी, जैसे राशन लेने का टोकन। किसी भी समय दोबारा सुनने के लिए शून्य दबाइए, "
-              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे राशन लेना है। पहले किया आवेदन देखना हो तो नौ दबाइए।",
-        "te": "నేను సర్కారీ సాథీని. ఫోన్‌లో మాట్లాడితేనే మీ ప్రభుత్వ ఫారం నింపుతాను, రేషన్ టోకెన్ లాంటివి. ఎప్పుడైనా మళ్ళీ వినడానికి సున్నా నొక్కండి, "
-              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు రేషన్ తీసుకోవాలి. ఇదివరకు చేసిన దరఖాస్తు స్థితి కోసం తొమ్మిది నొక్కండి.",
-        "en": "I am Sarkari Saathi. I will fill your government form right here on the phone, just by talking, like a ration pickup token. Press zero any time to hear "
-              "something again, and star to go back. Tell me, what do you need help with? For example, I want to collect my ration. To check an application you already made, press nine.",
+        "hi": "मैं सरकारी साथी हूँ। आप किस आवेदन के लिए आए हैं? राशन आवेदन के लिए एक दबाइए। वृद्धावस्था पेंशन के लिए दो। "
+              "दिव्यांग पेंशन के लिए तीन। विधवा पेंशन के लिए चार। पहले किया आवेदन देखने के लिए नौ। या बस बोलिए। "
+              "दोबारा सुनने के लिए शून्य, पीछे जाने के लिए स्टार।",
+        "te": "నేను సర్కారీ సాథీని. మీరు ఏ దరఖాస్తు కోసం వచ్చారు? రేషన్ దరఖాస్తు కోసం ఒకటి నొక్కండి. వృద్ధాప్య పింఛను కోసం రెండు. "
+              "దివ్యాంగుల పింఛను కోసం మూడు. వితంతు పింఛను కోసం నాలుగు. ఇదివరకు చేసిన దరఖాస్తు చూడటానికి తొమ్మిది. లేదా చెప్పండి. "
+              "మళ్ళీ వినడానికి సున్నా, వెనక్కి వెళ్ళడానికి స్టార్.",
+        "en": "I am Sarkari Saathi. Which application are you here for? For a ration application, press one. Old-age pension, press two. "
+              "Disability pension, press three. Widow pension, press four. To check an earlier application, press nine. Or just say it. "
+              "Press zero to hear again, and star to go back.",
     },
-    # Kiosk at the office: screen + headphones. Same questions, touch instead of keys.
+    # Kiosk at the office: screen + headphones. Same menu, as big buttons.
     "welcomeKiosk": {
-        "hi": "नमस्ते, मैं सरकारी साथी हूँ। मैं आपका फ़ॉर्म भर दूँगी, आप बस बोलिए, या स्क्रीन पर बटन दबाइए। हर सवाल स्क्रीन पर लिखा भी दिखेगा। "
-              "बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे राशन लेना है। पहले किया आवेदन देखना हो तो बोलिए: मेरा आवेदन कहाँ तक पहुँचा।",
-        "te": "నమస్తే, నేను సర్కారీ సాథీని. మీ ఫారం నేను నింపుతాను, మీరు మాట్లాడండి, లేదా స్క్రీన్‌పై బటన్ నొక్కండి. ప్రతి ప్రశ్న స్క్రీన్‌పై కూడా కనిపిస్తుంది. "
-              "చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు రేషన్ తీసుకోవాలి. ఇదివరకు చేసిన దరఖాస్తు గురించి తెలుసుకోవాలంటే, నా దరఖాస్తు స్థితి అనండి.",
-        "en": "Hello, I am Sarkari Saathi. I will fill your form. Just speak, or tap the buttons on the screen. Every question is also written on the screen. "
-              "Tell me, what do you need help with? For example, I want to collect my ration. To check an application you already made, say: my application status.",
+        "hi": "नमस्ते, मैं सरकारी साथी हूँ। आप किस आवेदन के लिए आए हैं? स्क्रीन पर दबाइए या बोलिए: राशन आवेदन, वृद्धावस्था पेंशन, दिव्यांग पेंशन, या विधवा पेंशन।",
+        "te": "నమస్తే, నేను సర్కారీ సాథీని. మీరు ఏ దరఖాస్తు కోసం వచ్చారు? స్క్రీన్‌పై నొక్కండి లేదా చెప్పండి: రేషన్ దరఖాస్తు, వృద్ధాప్య పింఛను, దివ్యాంగుల పింఛను, లేదా వితంతు పింఛను.",
+        "en": "Hello, I am Sarkari Saathi. Which application are you here for? Tap it on the screen or say it: ration application, old-age pension, disability pension, or widow pension.",
+    },
+    # Said as soon as the person picks a service from the menu.
+    "chosen": {
+        "hi": "{s}।", "te": "{s}.", "en": "{s}.",
     },
     "yesTouch": {
         "hi": "हाँ या ना बोलिए, या स्क्रीन पर दबाइए।", "te": "అవును లేదా కాదు అనండి, లేదా స్క్రీన్‌పై నొక్కండి.", "en": "Say yes or no, or tap it on the screen.",
@@ -54,9 +59,9 @@ T = {
         "en": "Say it, or type it on the keypad and press hash at the end.",
     },
     "intentUnknown": {
-        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं राशन टोकन और दिव्यांग, वृद्धावस्था, विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం రేషన్ టోకెన్, దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "Sorry, I did not understand. Right now I can help with ration pickup tokens and the disability, old-age and widow pensions. Which one do you need?",
+        "hi": "माफ़ कीजिए, समझ नहीं पाई। राशन आवेदन के लिए एक, वृद्धावस्था पेंशन दो, दिव्यांग पेंशन तीन, विधवा पेंशन चार दबाइए, या बोलिए।",
+        "te": "క్షమించండి, అర్థం కాలేదు. రేషన్ దరఖాస్తు కోసం ఒకటి, వృద్ధాప్య పింఛను రెండు, దివ్యాంగుల పింఛను మూడు, వితంతు పింఛను నాలుగు నొక్కండి, లేదా చెప్పండి.",
+        "en": "Sorry, I did not get that. For a ration application press one, old-age pension two, disability pension three, widow pension four, or say it.",
     },
     "comingSoon": {
         "hi": "{s} जल्द आ रहा है। अभी मैं राशन टोकन और दिव्यांग, वृद्धावस्था, विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
@@ -64,9 +69,9 @@ T = {
         "en": "{s} is coming soon. Right now I can help with ration pickup tokens and the disability, old-age and widow pensions. Which one do you need?",
     },
     "confirmScheme": {
-        "hi": "आप {s} के लिए आवेदन करना चाहते हैं, सही?",
-        "te": "మీరు {s} కోసం దరఖాస్తు చేయాలనుకుంటున్నారు, సరేనా?",
-        "en": "You want to apply for the {s}, right?",
+        "hi": "आपने {s} चुना है, सही?",
+        "te": "మీరు {s} ఎంచుకున్నారు, సరేనా?",
+        "en": "You chose the {s}, right?",
     },
     "eligIntro": {
         "hi": "पहले तीन छोटे सवाल।", "te": "ముందు మూడు చిన్న ప్రశ్నలు.", "en": "First, three quick questions.",

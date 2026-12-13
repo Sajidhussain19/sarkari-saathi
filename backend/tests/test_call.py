@@ -494,3 +494,25 @@ def test_ration_status_check_reads_queue_number():
     run(sid, digits="3"); run(sid, digits="9")
     r = run(sid, digits=a[3:].replace("-", "") + "#")
     assert r["end"] and "queue is 1" in r["say"] and "Ration shop No. 7788" in r["say"]
+
+
+def test_menu_first_then_ration_questions():
+    sid = call.start("sim")["session"]
+    r = run(sid, digits="2")  # Telugu
+    assert r["phase"] == "intent" and "ఏ దరఖాస్తు కోసం వచ్చారు" in r["say"]
+    assert [m["id"] for m in r["menu"]][:2] == ["ration_card", "old_age_pension"]
+    r = run(sid, digits="1")  # 1 = ration application
+    assert r["phase"] == "consent" and r["say"].startswith("రేషన్ దరఖాస్తు.")
+    r = run(sid, digits="1")
+    assert r["field"]["id"] == "ration_shop"
+
+
+def test_menu_by_saying_the_number_and_pension_gets_eligibility():
+    sid = call.start("sim")["session"]
+    run(sid, digits="3")
+    r = run(sid, "two")
+    assert r["phase"] == "elig" and r["say"].startswith("Old-age Pension. First, three quick questions.")
+    sid = call.start("kiosk")["session"]
+    run(sid, digits="1")
+    r = run(sid, "राशन आवेदन")
+    assert r["phase"] == "confirmScheme" and "राशन आवेदन" in r["say"]

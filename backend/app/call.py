@@ -14,7 +14,7 @@ import time
 
 from . import extract, nlu, store
 from .call_text import ERRORS, MENU, spoken, spoken_id, t
-from .schemes import FIELD_BY_ID, FLOWS, SCHEMES, scheme_docs
+from .schemes import FIELD_BY_ID, FLOWS, MENU_BY_KEY, SCHEMES, SERVICE_MENU, scheme_docs
 
 log = logging.getLogger("saathi.call")
 
@@ -143,6 +143,9 @@ def _reply(s, say: str, end: bool = False) -> dict:
         "session": s["id"], "say": say, "lang": s["lang"] or "hi", "expect": "none" if end else _expect(s),
         "end": end, "phase": s["phase"], "app_id": s["app_id"],
     }
+    if s["phase"] == "intent" and not end:
+        L = s["lang"] or "en"
+        out["menu"] = [{"key": m["key"], "id": m["id"], "icon": m["icon"], "name": SCHEMES[m["id"]]["name"].get(L)} for m in SERVICE_MENU]
     if s.get("trace"):
         out["trace"] = s.pop("trace")
         s["last_trace"] = out["trace"]  # already masked; feeds the live view
@@ -280,6 +283,11 @@ async def turn(sid: str, text: str = "", digits: str = "", allow_llm: bool = Tru
     if p == "status":
         return _status_answer(s, text, digits)
     if p == "intent":
+        picked = _menu_pick(text, digits)
+        if picked:  # chosen from the menu: say the service's name, then straight to its questions
+            s["trace"] = _trace(text or f"key {digits}", step="menu", value=SCHEMES[picked]["name"]["en"],
+                                source="keypad" if digits else "rules", ms=_ms(s))
+            return _start_scheme(s, picked)
         if cmd == "help":
             return _reply(s, t("intentUnknown", L))
         res = await nlu.understand("intent", text, allow_llm=allow_llm)
@@ -387,6 +395,27 @@ async def _field_answer(s, text: str, digits: str, cmd: str | None, allow_llm: b
     s["sub"] = "confirm"
     s["pending"] = {"value": r["value"], "value_en": r.get("value_en")}
     return _reply(s, _question(s))
+
+
+def _menu_pick(text: str, digits: str) -> str | None:
+    """Menu choice by key (1-4) or by saying just the number ('one', 'ఒకటి')."""
+    if digits:
+        return MENU_BY_KEY.get(digits[:1])
+    nums = extract.digits_from_speech(text)
+    words = extract._tokens(text)
+    if len(nums) == 1 and len(words) <= 2:
+        return MENU_BY_KEY.get(nums)
+    return None
+
+
+def _start_scheme(s, scheme: str) -> dict:
+    L = s["lang"]
+    _event(s, "scheme")
+    s["scheme"] = scheme
+    name = t("chosen", L, s=SCHEMES[scheme]["name"][L])
+    if not FLOWS[scheme]["eligibility"]:
+        return _go(s, name, phase="consent")
+    return _go(s, f'{name} {t("eligIntro", L)}', phase="elig", elig=0)
 
 
 def _wants_status(text: str, digits: str) -> bool:

@@ -186,6 +186,15 @@ export default function Kiosk() {
             </div>
           ) : (
             <div className="kiosk-answer">
+              {r.menu && (
+                <div className="kiosk-menu">
+                  {r.menu.map((m) => (
+                    <button key={m.id} type="button" className={`kiosk-service s-${m.id}`} onClick={() => send({ digits: m.key })}>
+                      <i>{m.icon}</i><span>{m.name}</span><small>{m.key}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
               {exp === 'yesno' && (
                 <div className="kiosk-yesno">
                   <button type="button" className="kiosk-yes" onClick={() => send({ digits: '1' })}>✓ {t('yes')}</button>

@@ -8,9 +8,9 @@ export const LANGS = [
 const S = {
   pickLang: { hi: 'अपनी भाषा चुनिए', te: 'మీ భాష ఎంచుకోండి', en: 'Choose your language' },
   welcome: {
-    hi: 'नमस्ते, मैं सरकारी साथी हूँ। मैं बोलकर सरकारी फ़ॉर्म भरने में आपकी मदद करूँगी। बताइए, आपको किस चीज़ में मदद चाहिए?',
-    te: 'నమస్కారం, నేను సర్కారీ సాథీని. మాట్లాడి ప్రభుత్వ ఫారం నింపడంలో మీకు సహాయం చేస్తాను. చెప్పండి, మీకు ఏ సహాయం కావాలి?',
-    en: 'Hello, I am Sarkari Saathi. I will help you fill a government form just by speaking. Tell me, what do you need help with?',
+    hi: 'नमस्ते, मैं सरकारी साथी हूँ। आप किस आवेदन के लिए आए हैं? राशन आवेदन, वृद्धावस्था पेंशन, दिव्यांग पेंशन, या विधवा पेंशन। नीचे दबाइए, या बोलिए।',
+    te: 'నమస్కారం, నేను సర్కారీ సాథీని. మీరు ఏ దరఖాస్తు కోసం వచ్చారు? రేషన్ దరఖాస్తు, వృద్ధాప్య పింఛను, దివ్యాంగుల పింఛను, లేదా వితంతు పింఛను. కింద నొక్కండి, లేదా చెప్పండి.',
+    en: 'Hello, I am Sarkari Saathi. Which application are you here for? Ration application, old-age pension, disability pension, or widow pension. Tap one below, or just say it.',
   },
   welcomeHint: {
     hi: 'जैसे: "मुझे राशन लेना है"',
@@ -18,10 +18,11 @@ const S = {
     en: 'For example: "I want to collect my ration"',
   },
   intentUnknown: {
-    hi: 'माफ़ कीजिए, मैं समझ नहीं पाई। आप पेंशन, राशन कार्ड, किसान योजना या इलाज के बारे में पूछ सकती हैं।',
-    te: 'క్షమించండి, నాకు అర్థం కాలేదు. పింఛను, రేషన్ కార్డు, రైతు పథకం లేదా వైద్యం గురించి అడగవచ్చు.',
-    en: 'Sorry, I did not understand. You can ask about a pension, ration card, farmer scheme or treatment.',
+    hi: 'माफ़ कीजिए, समझ नहीं पाई। नीचे से अपना आवेदन दबाइए: राशन आवेदन, वृद्धावस्था पेंशन, दिव्यांग पेंशन, या विधवा पेंशन।',
+    te: 'క్షమించండి, అర్థం కాలేదు. కింద మీ దరఖాస్తు నొక్కండి: రేషన్ దరఖాస్తు, వృద్ధాప్య పింఛను, దివ్యాంగుల పింఛను, లేదా వితంతు పింఛను.',
+    en: 'Sorry, I did not get that. Tap your application below: ration application, old-age pension, disability pension, or widow pension.',
   },
+  whichApp: { hi: 'आप किस आवेदन के लिए आए हैं?', te: 'మీరు ఏ దరఖాస్తు కోసం వచ్చారు?', en: 'Which application are you here for?' },
   confirmScheme: {
     hi: (s) => `आप ${s} के लिए आवेदन करना चाहती हैं, सही?`,
     te: (s) => `మీరు ${s} కోసం దరఖాస్తు చేయాలనుకుంటున్నారు, సరేనా?`,
