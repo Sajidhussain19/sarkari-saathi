@@ -18,7 +18,7 @@ Kiosk ──────┼──►  one conversation engine  ──►  office
 Smartphone ─┘     (voice · keypad · touch)                                   └─► status back to the citizen
 ```
 
-Working today: **widow, old-age and disability pensions**. Each new form is configuration, not code.
+Working today: **ration queue tokens and widow, old-age and disability pensions**. Each new form is configuration, not code.
 
 **Live demo:** https://sarkari-saathi-9hiw.onrender.com (free hosting: the first load after a quiet spell can take about a minute)
 
@@ -26,7 +26,11 @@ Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon** (finalist
 
 ## For judges: try it in 3 minutes
 
-0. **Talking kiosk:** open https://sarkari-saathi-9hiw.onrender.com/kiosk, tap a language, say *"I am blind, I need a pension"*, then answer by voice or by tapping Yes/No and the keypad. The token appears at the end, and the application shows up at once in **/operator**.
+0. **Ration queue demo** — open [/kiosk](https://sarkari-saathi-9hiw.onrender.com/kiosk) and [/live](https://sarkari-saathi-9hiw.onrender.com/live) side by side. Choose English, select ration application and consent. Try fictional shop 999, card 1234567890 and Demo Test for both names. Confirm each answer, then look up the token at /operator. The time is an estimate. Card checks are local format checks only. No government identity or entitlement verification takes place.
+
+Use fictional information only. Set OPERATOR_TOKEN and ADMIN_TOKEN in the hosting environment to restrict desk and admin access. Without credentials the demo remains public.
+
+1. **Talking kiosk:** open https://sarkari-saathi-9hiw.onrender.com/kiosk, tap a language, say *"I am blind, I need a pension"*, then answer by voice or by tapping Yes/No and the keypad. The token appears at the end, and the application shows up at once in **/operator**.
 1. **Call Saathi** (no screen needed): open https://sarkari-saathi-9hiw.onrender.com/call in **Chrome**, press the green button, press **3** for English and say *"I need an old-age pension."* Answer by voice or keypad (1 = yes, 2 = no, numbers + #). Ask *"what does that mean?"* at any question; say *"no, it's sixty-two"* to correct an answer.
 2. At the end, tap **Open it as the MeeSeva operator**: the counter view shows the whole form ready to copy into the portal. Tick the original papers, enter any acknowledgement number, **Mark as filed**.
 3. Or use the **smartphone flow** at https://sarkari-saathi-9hiw.onrender.com: tap **English** and say *"My husband passed away, I need a pension."* Try Aadhaar **2345 6789 0123** (one digit off: the checksum catches it), then **2345 6789 0124**. Finish to get the number, the QR for the operator and the PDF.
