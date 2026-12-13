@@ -491,7 +491,11 @@ def validate(ftype: str, value) -> str | None:
         if not re.fullmatch(r"\d{9,18}", v):
             return "bad_account"
     elif ftype in ("shop", "card", "id"):
-        # Ration shop and ration card numbers: any number, any length (formats differ by state).
+        # State formats vary. Reject placeholders without assuming a national length.
+        if ftype == "card" and (len(v) < 2 or len(set(v)) == 1):
+            return "bad_card"
+        if ftype == "shop" and v.strip("0") == "":
+            return "bad_shop"
         if not re.fullmatch(r"\d+", v):
             return {"shop": "bad_shop", "card": "bad_card", "id": "bad_id"}[ftype]
     elif ftype == "ifsc":
