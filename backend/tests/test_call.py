@@ -553,3 +553,10 @@ def test_ration_and_ids_accept_any_number():
         assert extract_field(ftype, "7")["error"] is None
         assert extract_field(ftype, "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0")["value"] == "12345678901234567890"
         assert extract_field(ftype, "ఏదో")["error"] is not None
+
+
+def test_understand_endpoint_for_ration_fields():
+    r = client.post("/api/understand", json={"step": "field", "field_id": "ration_shop", "lang": "te", "text": "ఏడు"})
+    assert r.status_code == 200 and r.json()["field"]["value"] == "7"
+    r = client.post("/api/understand", json={"step": "field", "field_id": "ration_card_no", "lang": "te", "text": "okati rendu mudu"})
+    assert r.json()["field"]["value"] == "123" and r.json()["field"]["error"] is None

@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from . import offices, call, extract, nlu, providers, store, telephony
 from .pdf import render_pdf
-from .schemes import FLOWS, SCHEMES, public_config, scheme_fields
+from .schemes import FIELD_BY_ID, FLOWS, SCHEMES, public_config, scheme_fields
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("saathi")
