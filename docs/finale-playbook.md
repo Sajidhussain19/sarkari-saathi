@@ -2,7 +2,26 @@
 
 **One line:** Fill any government application by talking. For everyone who cannot read, see, hear or type. By phone call from home, or at a talking kiosk in the office, and it goes straight to the officer's desk.
 
-## The 60-second opening
+## Round 1: mentor evaluation (how we are scored and what to show)
+
+Mentors score **build depth 50%** (logic, data and fallbacks beyond the APIs), **live reliability 20%** (they try it themselves, off-script), **voice-first flow 15%**, **user fit 15%**.
+
+1. **30 sec, user and pain:** "People who can't read, see, hear or type wait for someone to fill their form. Saathi lets them do it by talking: phone call or a talking kiosk, straight to the officer's desk."
+2. **Hand them the headset:** open `/kiosk`, click **⚙ Under the hood**, and say *"Try it yourself: say anything, give a wrong Aadhaar, say 'I don't know', change your mind."* Off-script is our strength:
+   - wrong Aadhaar digit → caught by the check digit (✗ Verhoeff in the panel)
+   - "fifty" for the old-age pension → ✗ scheme minimum 60
+   - "I don't know" → plain explanation of where to find it
+   - "no, it's sixty-eight" → correction taken directly
+   - Yes/No buttons and keypad when they don't want to speak
+3. **Build depth, point at the panel:** "Every answer shows who decided. Numbers, dates, IFSC and Aadhaar go through our own parser for number words in Telugu, Hindi and English, then validators. The AI is only a fallback for names and intent, and it has to pass the same validators. We caught it turning Telugu 62 into 72. That's why our rules win."
+4. **Fallbacks:** "If Sarvam is down it switches to browser speech; if OpenAI is down the rules still run the whole flow; keypad and touch always work; one engine serves phone, kiosk and smartphone."
+5. **Officer's desk** (`/operator`): their application is already in the inbox. Open it, copy buttons, English spellings, mark filed.
+
+Keep `/operator` open in a tab all day: it keeps the free server awake. If the server restarts, two sample applications appear in the inbox automatically.
+
+Prizes (updated): 1st ₹7 L + Singapore trip, 2nd ₹5 L, 3rd ₹3 L, 4th–10th ₹1.5 L, 11th–15th ₹90,000. Special awards: **Best UX, Moonshot, Best Use of Voice** (the kiosk is a good fit for Best Use of Voice and Best UX). Interviews: top 3 and special-award winners.
+
+## The 60-second opening (Round 2, the jury, if we make the top 15)
 
 > "Go to any MeeSeva or bank. You'll see the same queue: people waiting for someone educated to fill their form. About 24 crore adults in India can't read, and over 3 crore are blind or have serious vision loss. Every government service assumes they can read and write. So they pay agents, give strangers their Aadhaar number, and come back again and again.
 >
