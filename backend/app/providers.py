@@ -51,6 +51,7 @@ async def sarvam_stt(audio: bytes, filename: str, lang: str | None, mime: str = 
             return None
         j = r.json()
         detected = (j.get("language_code") or "").split("-")[0] or lang
+        _meter("stt_sec", _audio_seconds(audio, mime), lang)
         return {"transcript": j.get("transcript", ""), "lang": detected}
     except Exception as e:  # network, json
         log.warning("sarvam stt failed: %s", e)
@@ -76,6 +77,7 @@ async def sarvam_tts(text: str, lang: str) -> str | None:
             log.warning("sarvam tts %s: %s", r.status_code, r.text[:200])
             return None
         audios = r.json().get("audios") or []
+        _meter("tts_chars", len(body["text"]), lang)  # billed per character synthesised (cache misses only)
         return audios[0] if audios else None
     except Exception as e:
         log.warning("sarvam tts failed: %s", e)
@@ -113,7 +115,7 @@ async def openai_extract(ftype: str, label: str, text: str) -> dict | None:
         if r.status_code != 200:
             log.warning("openai %s: %s", r.status_code, r.text[:200])
             return None
-        j = json.loads(r.json()["choices"][0]["message"]["content"])
+        j = json.loads(_llm_content(r.json()))
         v = j.get("value")
         return {"value": None if v is None else str(v).strip(), "value_en": j.get("value_en")}
     except Exception as e:
@@ -142,7 +144,7 @@ async def openai_intent(text: str, schemes: list[str]) -> dict | None:
             r = await c.post(f"{OPENAI_URL}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body)
         if r.status_code != 200:
             return None
-        j = json.loads(r.json()["choices"][0]["message"]["content"])
+        j = json.loads(_llm_content(r.json()))
         if j.get("scheme") not in schemes:
             j["scheme"] = None
         return {"scheme": j.get("scheme"), "confidence": float(j.get("confidence") or 0)}
@@ -173,11 +175,41 @@ async def openai_transliterate(values: dict[str, str]) -> dict[str, str]:
             r = await c.post(f"{OPENAI_URL}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body)
         if r.status_code != 200:
             return {}
-        j = json.loads(r.json()["choices"][0]["message"]["content"])
+        j = json.loads(_llm_content(r.json()))
         return {k: str(v).strip() for k, v in j.items() if k in values and isinstance(v, str) and v.strip()}
     except Exception as e:
         log.warning("openai transliterate failed: %s", e)
         return {}
+
+
+def _meter(kind: str, qty: float, lang: str | None = None) -> None:
+    from . import store
+    store.usage(kind, qty, lang)
+
+
+def _llm_content(resp_json: dict) -> str:
+    _meter_llm(resp_json)
+    return resp_json["choices"][0]["message"]["content"]
+
+
+def _meter_llm(resp_json: dict) -> None:
+    u = resp_json.get("usage") or {}
+    if u:
+        _meter("llm_in", u.get("prompt_tokens", 0))
+        _meter("llm_out", u.get("completion_tokens", 0))
+
+
+def _audio_seconds(audio: bytes, mime: str) -> float:
+    """Length of the audio sent for transcription: exact for WAV (phone calls), estimated for browser audio."""
+    if "wav" in mime:
+        try:
+            import io
+            import wave
+            with wave.open(io.BytesIO(audio)) as w:
+                return w.getnframes() / float(w.getframerate())
+        except Exception:
+            pass
+    return len(audio) / 4000.0  # browser opus/webm is roughly 32 kbps
 
 
 def b64_ok(s: str | None) -> bool:

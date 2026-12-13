@@ -547,6 +547,10 @@ async def _finish(s, allow_llm: bool = True) -> dict:
         elif visit:
             sms += " " + t("visit", L, office=visit["office"]["name"], when=visit["when"])
         sms_ok = telephony.send_sms(s["caller"], sms)
+        if sms_ok:
+            store.usage("sms", 1, L, s["id"])
+    if channel == "phone" and s["channel"] == "twilio":
+        store.usage("call_sec", time.time() - s["started"], L, s["id"])  # real phone line minutes
     s["phase"] = "done"
     log.info("call %s finished app=%s channel=%s", s["id"], app_id, s["channel"])
     if visit and visit.get("queue_no"):

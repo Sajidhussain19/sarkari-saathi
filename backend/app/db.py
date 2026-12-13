@@ -88,6 +88,39 @@ def init_postgres() -> bool:
                              ("visit_at", "DOUBLE PRECISION"), ("queue_no", "INTEGER")):
                 c.execute(f"ALTER TABLE applications ADD COLUMN IF NOT EXISTS {col} {typ}")
             c.execute("CREATE INDEX IF NOT EXISTS events_type ON events (type)")
+            # Cost observability: open "cost_report" in Supabase (Table Editor / SQL) to see real usage and ₹.
+            # Prices: Sarvam list prices (speech-to-text ₹30/hour, text-to-speech ₹30 per 10K characters),
+            # OpenAI gpt-4o-mini ($0.15 / $0.60 per 1M tokens) at an assumed ₹88 per USD.
+            # Phone minutes and SMS are shown as quantities; their price depends on the telecom provider.
+            c.execute("""
+                CREATE OR REPLACE VIEW cost_report AS
+                WITH u AS (
+                  SELECT
+                    COALESCE(SUM(CASE WHEN type='usage_stt_sec'   THEN detail::numeric END), 0) AS stt_seconds,
+                    COALESCE(SUM(CASE WHEN type='usage_tts_chars' THEN detail::numeric END), 0) AS tts_characters,
+                    COALESCE(SUM(CASE WHEN type='usage_llm_in'    THEN detail::numeric END), 0) AS llm_tokens_in,
+                    COALESCE(SUM(CASE WHEN type='usage_llm_out'   THEN detail::numeric END), 0) AS llm_tokens_out,
+                    COALESCE(SUM(CASE WHEN type='usage_call_sec'  THEN detail::numeric END), 0) AS phone_seconds,
+                    COALESCE(SUM(CASE WHEN type='usage_sms'       THEN detail::numeric END), 0) AS sms_sent,
+                    (SELECT COUNT(*) FROM applications WHERE created >=
+                       COALESCE((SELECT MIN(ts) FROM events WHERE type LIKE 'usage_%'), 0)) AS applications
+                  FROM events)
+                SELECT applications, stt_seconds, tts_characters, llm_tokens_in, llm_tokens_out, phone_seconds, sms_sent,
+                  ROUND(stt_seconds / 3600 * 30, 2) AS stt_inr,
+                  ROUND(tts_characters / 10000 * 30, 2) AS tts_inr,
+                  ROUND((llm_tokens_in * 0.15 + llm_tokens_out * 0.60) / 1000000 * 88, 3) AS llm_inr,
+                  ROUND(stt_seconds / 3600 * 30 + tts_characters / 10000 * 30
+                        + (llm_tokens_in * 0.15 + llm_tokens_out * 0.60) / 1000000 * 88, 2) AS ai_total_inr,
+                  ROUND((stt_seconds / 3600 * 30 + tts_characters / 10000 * 30
+                        + (llm_tokens_in * 0.15 + llm_tokens_out * 0.60) / 1000000 * 88)
+                        / NULLIF(applications, 0), 2) AS ai_inr_per_application,
+                  ROUND(phone_seconds / 60 / NULLIF(applications, 0), 2) AS phone_minutes_per_application
+                FROM u""")
+            c.execute("""
+                CREATE OR REPLACE VIEW usage_by_day AS
+                SELECT to_char(to_timestamp(ts) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day, type,
+                       COUNT(*) AS calls, ROUND(SUM(detail::numeric), 2) AS quantity
+                FROM events WHERE type LIKE 'usage_%' GROUP BY 1, 2 ORDER BY 1 DESC, 2""")
         _pool, BACKEND = pool, "supabase"
         log.info("database: Supabase Postgres")
         return True

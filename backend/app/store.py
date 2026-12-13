@@ -189,6 +189,17 @@ def purge_old(days: int | None = None) -> int:
 
 # ------------------------------------------------------------------ impact metrics
 EVENT_TYPES = {"start", "scheme", "eligible", "ineligible", "field_ok", "field_error", "typed", "submitted", "help"}
+# Usage metering (cost observability): one row per paid API call, quantity in `detail`.
+USAGE_TYPES = {"usage_stt_sec", "usage_tts_chars", "usage_llm_in", "usage_llm_out", "usage_call_sec", "usage_sms"}
+EVENT_TYPES = set(EVENT_TYPES) | USAGE_TYPES
+
+
+def usage(kind: str, qty: float, lang: str | None = None, session: str | None = None) -> None:
+    """Record what a paid API call used (seconds, characters, tokens). Never breaks a call."""
+    try:
+        add_event(session, f"usage_{kind}", lang, None, None, f"{qty:.2f}", None)
+    except Exception:
+        pass
 
 
 def add_event(session, etype, lang, scheme, field, detail, ms):
