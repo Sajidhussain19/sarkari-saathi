@@ -21,7 +21,7 @@ log = logging.getLogger("saathi.call")
 SESSIONS: dict[str, dict] = {}
 TTL = 2 * 3600
 MAX_SILENCE = 3
-NUMERIC = ("phone", "aadhaar", "account", "age", "shop", "card")
+NUMERIC = ("phone", "aadhaar", "account", "age", "shop", "card", "id")
 _TE = re.compile(r"[ఀ-౿]")
 _DEVA = re.compile(r"[ऀ-ॿ]")
 # "Where is my application?" in the caller's words.
@@ -38,8 +38,9 @@ _CHECKS = {
     "aadhaar": [("bad_aadhaar_start", "does not start with 0 or 1"), ("bad_aadhaar", "12 digits"),
                 ("bad_aadhaar_check", "Verhoeff check digit"), (None, "only last 4 digits will be stored")],
     "account": [("bad_account", "9-18 digits")],
-    "shop": [("bad_shop", "shop number, 3-10 digits")],
-    "card": [("bad_card", "ration card number, 6-15 digits")],
+    "shop": [("bad_shop", "shop number: digits")],
+    "card": [("bad_card", "ration card number: digits")],
+    "id": [("bad_id", "ID number: digits")],
     "ifsc": [("bad_ifsc", "4 letters + 0 + 6 characters")],
     "date": [("bad_date", "real calendar date, not in the future")],
 }

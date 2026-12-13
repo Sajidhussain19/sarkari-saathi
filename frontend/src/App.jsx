@@ -535,7 +535,7 @@ function Saathi() {
           {s.phase === 'field' && s.sub === 'confirm' && field && (
             <div className="confirm-card">
               <span>{field.icon} {field.label[lang]}</span>
-              <strong>{['aadhaar', 'account', 'card', 'shop'].includes(field.type) ? spoken(field.type, s.pending.value, lang).replace(/ /g, '') : shown(field.type, s.pending.value, lang)}</strong>
+              <strong>{['aadhaar', 'account', 'card', 'shop', 'id'].includes(field.type) ? spoken(field.type, s.pending.value, lang).replace(/ /g, '') : shown(field.type, s.pending.value, lang)}</strong>
               {s.pending.value_en && s.pending.value_en !== s.pending.value && <em>{s.pending.value_en}</em>}
             </div>
           )}
@@ -552,7 +552,7 @@ function Saathi() {
           )}
 
           {s.phase === 'field' && s.sub === 'ask' && s.fallback && field && (
-            ['phone', 'aadhaar', 'account', 'age', 'shop', 'card'].includes(field.type)
+            ['phone', 'aadhaar', 'account', 'age', 'shop', 'card', 'id'].includes(field.type)
               ? <Keypad onDone={(v) => tapAnswer(v)} label={t('ui.ok', lang)} />
               : <TextFallback onDone={(v) => tapAnswer(v)} label={t('ui.ok', lang)} placeholder={field.label[lang]} upper={field.type === 'ifsc'} />
           )}

@@ -220,6 +220,7 @@ const S = {
       te: 'ఈ పింఛనుకు వయస్సు తక్కువగా ఉంది. వయస్సు తప్పుగా వినిపిస్తే మళ్ళీ చెప్పండి.',
       en: 'This age is below the limit for this pension. If I heard it wrong, please say it again.',
     },
+    bad_id: { hi: 'आईडी नंबर समझ नहीं आया। एक-एक अंक बोलिए, या बटन से दबाइए।', te: 'ఐడీ నంబర్ అర్థం కాలేదు. ఒక్కో అంకె చెప్పండి, లేదా బటన్లతో నొక్కండి.', en: 'I could not get the ID number. Say it one digit at a time, or type it.' },
     bad_shop: { hi: 'दुकान नंबर समझ नहीं आया। राशन कार्ड पर लिखा दुकान नंबर एक-एक अंक बोलिए।', te: 'షాపు నంబర్ అర్థం కాలేదు. రేషన్ కార్డుపై ఉన్న షాపు నంబర్ ఒక్కో అంకె చెప్పండి.', en: 'I could not get the shop number. Say the shop number on your ration card, one digit at a time.' },
     bad_card: { hi: 'राशन कार्ड नंबर पूरा नहीं आया। कार्ड देखकर एक-एक अंक बोलिए, या बटन से दबाइए।', te: 'రేషన్ కార్డు నంబర్ పూర్తిగా రాలేదు. కార్డు చూసి ఒక్కో అంకె చెప్పండి, లేదా బటన్లతో నొక్కండి.', en: 'I did not get the full ration card number. Read it from the card one digit at a time, or type it.' },
     bad_account: { hi: 'खाता नंबर नौ से अठारह अंकों का होता है। पासबुक देखकर बोलिए।', te: 'ఖాతా నంబర్ 9 నుండి 18 అంకెలు. పాస్‌బుక్ చూసి చెప్పండి.', en: 'An account number has 9 to 18 digits. Read it from your passbook.' },
@@ -247,7 +248,7 @@ export function spoken(type, value, lang) {
   if (type === 'aadhaar') return groups(value, 4)
   if (type === 'phone') return groups(value, 5)
   if (type === 'account') return groups(value, 3)
-  if (type === 'card' || type === 'shop') return groups(value, 4)
+  if (type === 'card' || type === 'shop' || type === 'id') return groups(value, 4)
   if (type === 'ifsc') return value.split('').join(' ')
   if (type === 'date') {
     const [y, m, d] = value.split('-').map(Number)

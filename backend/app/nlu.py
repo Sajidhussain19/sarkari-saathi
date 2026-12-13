@@ -14,7 +14,7 @@ from .schemes import FIELD_BY_ID, SCHEMES
 
 log = logging.getLogger("saathi.nlu")
 
-EXACT_TYPES = ("age", "date", "phone", "aadhaar", "account", "ifsc", "shop", "card")
+EXACT_TYPES = ("age", "date", "phone", "aadhaar", "account", "ifsc", "shop", "card", "id")
 
 
 async def understand(step: str, text: str, field_id: str | None = None, allow_llm: bool = True) -> dict:
@@ -61,7 +61,7 @@ async def understand(step: str, text: str, field_id: str | None = None, allow_ll
             err = extract.validate(f["type"], v)
             # Never let the AI add or change digits of a number: if our parser heard digits, they decide.
             rule_digits = re.sub(r"\D", "", str(rule.get("value") or ""))
-            if f["type"] in ("phone", "aadhaar", "account", "shop", "card") and rule_digits and v != rule_digits:
+            if f["type"] in ("phone", "aadhaar", "account", "shop", "card", "id") and rule_digits and v != rule_digits:
                 out["field"] = result
                 log.info("field %s: AI digits ignored, keeping what was heard", f["id"])
                 return out

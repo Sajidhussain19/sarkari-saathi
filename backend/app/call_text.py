@@ -254,6 +254,7 @@ ERRORS = {
         "te": "ఈ ఆధార్ నంబర్ సరిగ్గా లేదు, ఒక అంకె తప్పుగా వినిపించి ఉండవచ్చు. కార్డు చూసి మళ్ళీ చెప్పండి, లేదా బటన్లతో నొక్కండి.",
         "en": "That Aadhaar number does not look valid; one digit may have been misheard. Read it from the card again, or type it on the keypad.",
     },
+    "bad_id": {"hi": "आईडी नंबर समझ नहीं आया। एक-एक अंक बोलिए, या बटन से दबाइए।", "te": "ఐడీ నంబర్ అర్థం కాలేదు. ఒక్కో అంకె చెప్పండి, లేదా బటన్లతో నొక్కండి.", "en": "I could not get the ID number. Say it one digit at a time, or type it."},
     "bad_shop": {"hi": "दुकान नंबर समझ नहीं आया। राशन कार्ड पर लिखा दुकान नंबर एक-एक अंक बोलिए।", "te": "షాపు నంబర్ అర్థం కాలేదు. రేషన్ కార్డుపై ఉన్న షాపు నంబర్ ఒక్కో అంకె చెప్పండి.", "en": "I could not get the shop number. Please say the shop number on your ration card, one digit at a time."},
     "bad_card": {"hi": "राशन कार्ड नंबर पूरा नहीं आया। कार्ड देखकर एक-एक अंक बोलिए, या बटन से दबाइए।", "te": "రేషన్ కార్డు నంబర్ పూర్తిగా రాలేదు. కార్డు చూసి ఒక్కో అంకె చెప్పండి, లేదా బటన్లతో నొక్కండి.", "en": "I did not get the full ration card number. Read it from the card one digit at a time, or type it."},
     "bad_account": {"hi": "खाता नंबर नौ से अठारह अंकों का होता है। पासबुक देखकर बोलिए।", "te": "ఖాతా నంబర్ తొమ్మిది నుండి పద్దెనిమిది అంకెలు. పాస్‌బుక్ చూసి చెప్పండి.", "en": "An account number has nine to eighteen digits. Read it from your passbook."},
@@ -288,7 +289,7 @@ def spoken(ftype: str, value: str | None, lang: str) -> str:
         return groups(v, 5)
     if ftype == "account":
         return groups(v, 3)
-    if ftype in ("card", "shop"):
+    if ftype in ("card", "shop", "id"):
         return groups(v, 4)
     if ftype == "ifsc":
         return " ".join(v)

@@ -545,3 +545,11 @@ def test_existing_pensioner_skips_eligibility_new_one_gets_it():
     raw(sid2, digits="3"); raw(sid2, digits="3")  # disability pension
     r = raw(sid2, digits="1")  # yes: new registration
     assert r["phase"] == "elig" and "certificate" in r["say"]
+
+
+def test_ration_and_ids_accept_any_number():
+    from app.extract import extract_field
+    for ftype in ("shop", "card"):
+        assert extract_field(ftype, "7")["error"] is None
+        assert extract_field(ftype, "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0")["value"] == "12345678901234567890"
+        assert extract_field(ftype, "ఏదో")["error"] is not None
