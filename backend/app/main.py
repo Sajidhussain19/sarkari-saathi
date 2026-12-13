@@ -119,6 +119,8 @@ class StatusIn(BaseModel):
 # ------------------------------------------------------------ routes
 @app.on_event("startup")
 def _seed_demo():
+    from . import db
+    db.init_postgres()  # Supabase if DATABASE_URL is set; SQLite otherwise
     if os.getenv("SEED_DEMO", "1") != "0":
         n = store.seed_samples_if_empty()
         if n:
@@ -127,7 +129,9 @@ def _seed_demo():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "providers": providers.status(), "phone": telephony.configured()}
+    from . import db
+    return {"ok": True, "providers": providers.status(), "phone": telephony.configured(), "database": db.BACKEND,
+            "tracing": bool(os.getenv("LANGSMITH_API_KEY"))}
 
 
 @app.get("/api/config")

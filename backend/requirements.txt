@@ -5,3 +5,4 @@ python-multipart==0.0.20
 weasyprint==63.1
 pydantic==2.10.4
 segno==1.6.6
+psycopg[binary,pool]==3.2.3

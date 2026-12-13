@@ -16,7 +16,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from . import offices
+from . import db, offices
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data" if Path("/data").exists() else "./data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -32,9 +32,7 @@ _COLUMNS = {"channel": "TEXT", "portal_ref": "TEXT", "operator_at": "REAL", "con
             "office_id": "TEXT", "visit_at": "REAL", "queue_no": "INTEGER"}
 
 
-def _conn():
-    c = sqlite3.connect(DB)
-    c.row_factory = sqlite3.Row
+def _init_sqlite(c):
     c.execute(
         """CREATE TABLE IF NOT EXISTS applications (
             id TEXT PRIMARY KEY, created REAL, lang TEXT, scheme TEXT,
@@ -48,7 +46,11 @@ def _conn():
         """CREATE TABLE IF NOT EXISTS events (
             ts REAL, session TEXT, type TEXT, lang TEXT, scheme TEXT, field TEXT, detail TEXT, ms INTEGER)"""
     )
-    return c
+
+
+def _conn():
+    """Supabase Postgres when DATABASE_URL is set (survives restarts), local SQLite otherwise."""
+    return db.connect(DB, _init_sqlite)
 
 
 def new_id() -> str:
