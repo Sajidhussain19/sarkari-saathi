@@ -61,11 +61,14 @@ export default function Operator() {
   useEffect(() => { if (id) load(id) }, []) // eslint-disable-line
 
   // The desk inbox: new applications from the phone line, the kiosk and smartphones, refreshed live.
+  const [filter, setFilter] = useState('')
+  const [view, setView] = useState('All')
+  const [offline, setOffline] = useState(false)
   const [queue, setQueue] = useState(null)
   useEffect(() => {
     if (app) return undefined
     let alive = true
-    const pull = () => fetch(`/api/operator/queue${q}`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (alive && j) setQueue(j.waiting) }).catch(() => {})
+    const pull = () => fetch(`/api/operator/queue${q}`).then((r) => (r.ok ? r.json() : { locked: r.status === 401 })).then((j) => { if (!alive) return; setOffline(!j.waiting); if (j.locked) { setNeedToken(true); setQueue(null) } else if (j.waiting) setQueue(j.waiting) }).catch(() => { if (alive) setOffline(true) })
     pull()
     const i = setInterval(pull, 4000)
     return () => { alive = false; clearInterval(i) }
@@ -84,11 +87,15 @@ export default function Operator() {
   }
 
   const allSeen = app && app.documents.every((d) => seen[d.id])
+  const visible = (queue || []).filter(a => {
+    const group = a.scheme === 'ration_card' ? 'Ration' : 'Pensions'
+    return (view === 'All' || view === group) && [a.id,a.name,a.office,a.scheme_name,a.channel,a.lang].join(' ').toLowerCase().includes(filter.trim().toLowerCase())
+  })
   const minutes = Math.max(1, Math.round((Date.now() - opened.current) / 60000))
 
   return (
     <div className="operator">
-      <header className="top"><Logo small /><h1>Office desk · Ration shop / MeeSeva</h1><a className="op-live" href={`/live${q}`}>📺 Live calls</a></header>
+      <header className="top"><Logo small /><h1>Officer desk</h1><a className="op-live" href={`/live${q}`}>📺 Live calls</a></header>
 
       <form className="op-find" onSubmit={(e) => { e.preventDefault(); load() }}>
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="SS-1234-5678" aria-label="Application number" />
@@ -106,12 +113,24 @@ export default function Operator() {
       )}
       {err && <p className="warn">{err}</p>}
 
+      {!app && !needToken && <div role="status" style={{color:offline?'#a53816':'#11675c',fontWeight:600,margin:'16px 0'}}>{offline ? 'Refresh failed · reconnecting…' : queue ? '● Connected · refreshes every 4 seconds' : 'Loading applications…'}</div>}
       {!app && queue && (
         <section className="op-inbox">
-          <h2>📥 Waiting at this desk <span>{queue.length}</span></h2>
+          <div style={{background:'#083e49',color:'white',borderRadius:18,padding:20,marginBottom:16}}>
+            <div style={{fontSize:13,letterSpacing:2,fontWeight:700}}>WAITING FOR REVIEW</div>
+            <div style={{display:'flex',gap:10,margin:'16px 0',flexWrap:'wrap'}}>
+              {['All','Ration','Pensions'].map(group => <button key={group} type="button" aria-pressed={view===group} onClick={()=>setView(group)}
+                style={{flex:1,minWidth:78,background:view===group?'#b9f4da':'#205560',color:view===group?'#083e49':'white',border:0,borderRadius:12,padding:'12px 6px',cursor:'pointer'}}>
+                <strong style={{display:'block',fontSize:26}}>{queue.filter(a=>group==='All'||(group==='Ration')===(a.scheme==='ration_card')).length}</strong>{group}
+              </button>)}
+            </div>
+            <input type="search" aria-label="Filter waiting applications" placeholder="Search by name, shop or token" value={filter} onChange={e=>setFilter(e.target.value)} style={{boxSizing:'border-box',width:'100%',fontSize:16,padding:12,border:0,borderRadius:10,background:'white',color:'#083e49'}} />
+          </div>
+          <h2>Applications <span>{visible.length}</span></h2>
+          {queue.length>0 && !visible.length && <p>No matches. Try another service or search.</p>}
           {queue.length === 0 && <p className="op-hint">No new applications. They appear here as soon as someone finishes on the phone or the kiosk.</p>}
           <ul>
-            {queue.map((a) => (
+            {visible.map((a) => (
               <li key={a.id}>
                 <button type="button" onClick={() => load(a.id)}>
                   <b>{a.id}</b>
