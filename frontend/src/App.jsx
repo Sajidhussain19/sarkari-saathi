@@ -146,6 +146,7 @@ function Saathi() {
     }
     if (st.phase === 'docs') return t('docsIntro', L, F(st).docs.map((d) => d.label[L]).join(', '))
     if (st.phase === 'review') return reviewText(st) + ' ' + t('reviewAsk', L)
+    if (st.phase === 'office') return t('officeAsk', L, st.offices?.[0]?.name, st.offices?.[0]?.when)
     return ''
   }
 
@@ -274,12 +275,15 @@ function Saathi() {
         if (res.answer === true || /aage|आगे|next|ముందుకు|skip|बाद/i.test(text)) return go({ phase: 'review' })
         return ask(promptFor(st))
       case 'review': {
-        if (res.answer === true) return submit()
+        if (res.answer === true) return chooseOffice()
         const lower = text.toLowerCase()
         const hit = FIELD_WORDS.find(([, words]) => words.some((w) => lower.includes(w)))
         if (hit) return editField(hit[0])
         return ask(t('reviewAsk', L))
       }
+      case 'office':
+        if (res.answer === true && st.offices?.length) return submit(st.offices[0].id)
+        return ask(t('officeTap', L))
       default:
         return null
     }
@@ -296,6 +300,7 @@ function Saathi() {
     if (st.phase === 'elig' || st.phase === 'confirmScheme' || st.phase === 'offerOldAge') return go({ phase: 'intent', scheme: null })
     if (st.phase === 'docs') return go({ phase: 'field', fieldIdx: F(st).fields.length - 1, sub: 'ask' })
     if (st.phase === 'review') return go({ phase: 'docs' })
+    if (st.phase === 'office') return go({ phase: 'review' })
     return ask(promptFor(st))
   }
 
@@ -305,17 +310,32 @@ function Saathi() {
     return go({ phase: 'field', fieldIdx: idx, sub: 'ask', pending: null, fromReview: true, failures: 0, fallback: false })
   }
 
-  const submit = async () => {
+  // After review: pick the centre (nearest first, each with its next visit time).
+  const chooseOffice = async () => {
     const st = sRef.current
     const L = st.lang
+    stopListening()
+    let list = []
+    try { list = (await api(`/api/offices?lang=${L}&district=${encodeURIComponent(st.data.district?.value || '')}`)).offices } catch { /* offline: submit without */ }
+    if (!list.length) return submit(null)
+    const next = { ...sRef.current, phase: 'office', offices: list }
+    sRef.current = next
+    setS(next)
+    return ask(t('officeAsk', L, list[0].name, list[0].when))
+  }
+
+  const submit = async (officeId) => {
+    const st = sRef.current
+    const L = st.lang
+    stopListening(); stopSpeaking()
     set({ phase: 'submitting' })
     setVoice('thinking')
     try {
-      const { id } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs, consent: !!st.consent })
+      const { id, visit } = await api('/api/applications', { lang: L, scheme: st.scheme, data: st.data, docs: st.docs, consent: !!st.consent, office_id: officeId || null })
       track('submitted', { ms: Date.now() - startedAt.current })
-      set({ phase: 'done', appId: id, status: 'prepared' })
+      set({ phase: 'done', appId: id, status: 'prepared', visit })
       setVoice('idle')
-      await say(t('done', L, id.split('').join(' ').replace(/-/g, ', ')))
+      await say(t('done', L, id.split('').join(' ').replace(/-/g, ', ')) + (visit ? ' ' + t('visit', L, visit.office.name, visit.when) : ''))
     } catch (e) {
       setVoice('idle')
       const bad = Object.keys(e.body?.errors || {})[0]
@@ -329,9 +349,10 @@ function Saathi() {
   const checkStatus = async (id) => {
     const L = sRef.current.lang
     try {
-      const r = await api(`/api/applications/${encodeURIComponent(id)}`)
-      set({ status: r.status, appId: r.id })
-      await say(t(`status.${r.status}`, L) + (r.reason ? ` ${t('reasonPrefix', L)}${r.reason}` : ''))
+      const r = await api(`/api/applications/${encodeURIComponent(id)}?lang=${L}`)
+      const visit = r.status === 'prepared' ? r.visit : null
+      set({ status: r.status, appId: r.id, visit })
+      await say(t(`status.${r.status}`, L) + (r.reason ? ` ${t('reasonPrefix', L)}${r.reason}` : '') + (visit ? ' ' + t('visit', L, visit.office.name, visit.when) : ''))
     } catch {
       await say(t('notHeard', L))
     }
@@ -360,7 +381,7 @@ function Saathi() {
     stopListening(); stopSpeaking()
     try { localStorage.removeItem(SAVE_KEY) } catch { /* ignore */ }
     setLog([])
-    setS({ lang: null, phase: 'lang', scheme: null, eligIdx: 0, fieldIdx: 0, sub: 'ask', pending: null, data: {}, docs: {}, failures: 0, fallback: false, fromReview: false, appId: null, status: null })
+    setS({ lang: null, phase: 'lang', scheme: null, eligIdx: 0, fieldIdx: 0, sub: 'ask', pending: null, data: {}, docs: {}, failures: 0, fallback: false, fromReview: false, appId: null, status: null, visit: null, offices: null })
   }
 
   const tapAnswer = (text) => { stopListening(); stopSpeaking(); handleAnswer(text, true) }
@@ -383,35 +404,59 @@ function Saathi() {
   if (cfg.error) return <div className="splash"><Logo /><p>Server not reachable. Please try again.</p></div>
 
   if (s.phase === 'lang') {
+    const startTrack = (id, l) => { set({ lang: l, phase: 'track' }); sRef.current = { ...sRef.current, lang: l }; checkStatus(id) }
     return (
-      <div className="shell">
-        <header className="top"><Logo /></header>
-        <main className="lang-screen">
-          <h1 className="hero">बोलिए, फ़ॉर्म हम भरेंगे<span>మాట్లాడండి, ఫారం మేం నింపుతాం · Speak, we fill the form</span></h1>
-          <p className="hero-sub">For everyone who cannot read, see, hear or type: fill a government application by phone call, at the office kiosk, or here, and it goes straight to the officer's desk.</p>
+      <div className="home">
+        <Splash />
+        <header className="home-top">
+          <Logo />
+          <InstallButton />
+        </header>
+        <main className="home-main">
+          <section className="home-hero">
+            <h1>बोलिए, फ़ॉर्म हम भरेंगे<span>మాట్లాడండి, ఫారం మేం నింపుతాం · Speak, we fill the form</span></h1>
+            <p>For people with disabilities and people who cannot read: fill a government application just by speaking, from home or at the office, and it reaches the officer's desk with your visit time. No agent, no queue.</p>
+            <div className="who">
+              <span className="who-chip c1">🦯 Blind · low vision</span>
+              <span className="who-chip c2">📖 Cannot read or write</span>
+              <span className="who-chip c3">🧏 Deaf · hard of hearing</span>
+              <span className="who-chip c4">🗣 Cannot type</span>
+            </div>
+          </section>
+
           {saved && <button className="resume" onClick={resume}>↻ {t('ui.resume', saved.lang)}</button>}
-          <div className="lang-grid">
-            {LANGS.map((l) => (
-              <button key={l.id} className="lang-tile" onClick={() => chooseLang(l.id)}>
+          <h2 className="home-h2">Start in your language · अपनी भाषा चुनिए · మీ భాష ఎంచుకోండి</h2>
+          <div className="lang-grid" id="start">
+            {LANGS.map((l, i) => (
+              <button key={l.id} className={`lang-tile g${i + 1}`} onClick={() => chooseLang(l.id)}>
                 <span className="lang-native">{l.native}</span>
-                <span className="lang-hello">{l.hello} 👋</span>
+                <span className="lang-hello">🎤 {l.hello}</span>
               </button>
             ))}
           </div>
           {!browserCanListen && !(cloud && canRecord) && <p className="warn">{t('ui.noMic', 'en')}</p>}
           <div className="try">
             <b>Try saying · बोलकर देखें · చెప్పి చూడండి</b>
-            <span>English: “My husband passed away, I need a pension”</span>
-            <span>हिंदी: “मेरे पति नहीं रहे, मुझे पेंशन चाहिए”</span>
-            <span>తెలుగు: “నాకు వృద్ధాప్య పింఛను కావాలి”</span>
+            <span>English: “I am blind, I need a pension”</span>
+            <span>हिंदी: “मुझे दिखाई नहीं देता, पेंशन चाहिए”</span>
+            <span>తెలుగు: “నాకు కళ్ళు కనిపించవు, పింఛను కావాలి”</span>
             <em>Use fake details. Allow the microphone when Chrome asks.</em>
           </div>
-          <div className="channels">
-            <a className="channel" href="/call">📞 <b>Call Saathi</b><span>Any basic phone · no app, no screen</span></a>
-            <a className="channel" href="/kiosk">🎧 <b>Office kiosk</b><span>Screen + headphones at the office</span></a>
-            <a className="channel" href="/operator">🏢 <b>Officer's desk</b><span>Applications waiting to be filed</span></a>
+
+          <h2 className="home-h2">Every way in</h2>
+          <div className="tiles">
+            <a className="tile t-call" href="/call"><i>📞</i><b>Call Saathi</b><span>Any basic phone. No app, no screen, no reading.</span></a>
+            <a className="tile t-kiosk" href="/kiosk"><i>🎧</i><b>Office kiosk</b><span>Headphones + big text + touch, right at the office.</span></a>
+            <a className="tile t-visit" href="#start"><i>📍</i><b>Book your visit</b><span>Fill from home, choose your centre, get a time to come.</span></a>
+            <a className="tile t-desk" href="/operator"><i>🏢</i><b>Officer's desk</b><span>Applications arrive filled and checked.</span></a>
+            <a className="tile t-live" href="/live"><i>📺</i><b>Live office screen</b><span>Watch a form fill while someone talks.</span></a>
           </div>
-          <TrackBox onCheck={(id, l) => { set({ lang: l, phase: 'track' }); sRef.current = { ...sRef.current, lang: l }; checkStatus(id) }} />
+          <TrackBox onCheck={startTrack} />
+
+          <div className="next-up">
+            <b>Same engine, next forms</b>
+            <span>🏥 Hospital OPD appointment</span><span>🍚 Ration card</span><span>🌾 PM-Kisan</span><span>📜 Certificates</span>
+          </div>
           <p className="engine">{cloud ? '🎙️ Sarvam AI voice' : '🎙️ Browser voice (demo mode)'} · {cfg.providers.openai ? 'AI understanding on' : 'offline understanding'}</p>
         </main>
         <footer className="foot">{t('ui.disclaimer', 'hi')} · {t('ui.disclaimer', 'en')}</footer>
@@ -419,9 +464,9 @@ function Saathi() {
     )
   }
 
-  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, offerOldAge: 1, consent: 1, ineligible: 1, field: 2, docs: 3, review: 4, submitting: 4, done: 5, track: 5 }[s.phase]
+  const stepIdx = { intent: 0, confirmScheme: 0, elig: 1, offerOldAge: 1, consent: 1, ineligible: 1, field: 2, docs: 3, review: 4, office: 4, submitting: 4, done: 5, track: 5 }[s.phase]
   const lastSaathi = [...log].reverse().find((m) => m.who === 'saathi')
-  const yesNo = ['confirmScheme', 'elig', 'offerOldAge', 'consent', 'review'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
+  const yesNo = ['confirmScheme', 'elig', 'offerOldAge', 'consent', 'review', 'office'].includes(s.phase) || (s.phase === 'field' && s.sub === 'confirm')
 
   return (
     <div className="shell">
@@ -473,7 +518,20 @@ function Saathi() {
             <Docs docs={flow.docs} have={s.docs} lang={lang} onAdd={addDoc} onNext={() => { stopListening(); go({ phase: 'review' }) }} />
           )}
           {s.phase === 'review' && (
-            <button className="primary big" onClick={() => { stopListening(); stopSpeaking(); submit() }}>✓ {t('ui.submit', lang)}</button>
+            <button className="primary big" onClick={() => { stopListening(); stopSpeaking(); chooseOffice() }}>✓ {t('ui.submit', lang)}</button>
+          )}
+          {s.phase === 'office' && s.offices && (
+            <div className="offices">
+              <h3>📍 {t('ui.chooseOffice', lang)}</h3>
+              {s.offices.map((o, i) => (
+                <button key={o.id} className={`office ${i === 0 ? 'first' : ''}`} onClick={() => submit(o.id)}>
+                  <span className="office-name">{o.kind === 'CSC' ? '🏛' : '🏢'} {o.name}{o.nearest && <em>{t('ui.nearest', lang)}</em>}</span>
+                  <span className="office-area">{o.area}</span>
+                  <span className="office-when">🕐 {o.when}{o.waiting ? <small> · {o.waiting} {t('ui.waiting', lang)}</small> : null}</span>
+                </button>
+              ))}
+              <p className="office-note">{t('ui.estimate', lang)}</p>
+            </div>
           )}
           {s.phase === 'submitting' && <div className="spinner" aria-label="loading" />}
 
@@ -482,6 +540,15 @@ function Saathi() {
           {(s.phase === 'done' || s.phase === 'track') && s.appId && (
             <div className="done">
               {s.phase === 'done' && <div className="confetti" aria-hidden>🎉</div>}
+              {s.visit && (
+                <div className="visit-card">
+                  <p className="visit-title">🗓 {t('ui.yourVisit', lang)}</p>
+                  <p className="visit-when">🕐 {s.visit.when}</p>
+                  <p className="visit-office">📍 {s.visit.office.name} · <span>{s.visit.office.area}</span></p>
+                  {s.phase === 'done' && flow?.docs && <p className="visit-docs">📄 {t('ui.bring', lang)}: {flow.docs.map((d) => d.label[lang]).join(' · ')}</p>}
+                  <p className="visit-note">{t('ui.estimate', lang)}</p>
+                </div>
+              )}
               <p className="id-label">Tracking ID</p>
               <p className="track-id">{s.appId}</p>
               <span className={`status-pill ${s.status}`}>{t(`status.${s.status}`, lang)}</span>
@@ -545,4 +612,40 @@ function Handoff({ id, lang }) {
       </div>
     </div>
   )
+}
+
+// App-style opening: shown once per visit, skipped if the person prefers reduced motion.
+function Splash() {
+  const [show, setShow] = useState(() => {
+    try { return !sessionStorage.getItem('ss.splash') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
+  })
+  useEffect(() => {
+    if (!show) return undefined
+    try { sessionStorage.setItem('ss.splash', '1') } catch { /* ignore */ }
+    const id = setTimeout(() => setShow(false), 1900)
+    return () => clearTimeout(id)
+  }, [show])
+  if (!show) return null
+  return (
+    <div className="splash-open" onClick={() => setShow(false)} aria-hidden>
+      <div className="splash-logo">🎙️</div>
+      <p className="splash-name">सरकारी साथी</p>
+      <p className="splash-sub">Sarkari Saathi · సర్కారీ సాథీ</p>
+      <p className="splash-tag">Speak · बोलिए · మాట్లాడండి</p>
+    </div>
+  )
+}
+
+// "Install app": adds Sarkari Saathi to the phone's home screen (PWA).
+function InstallButton() {
+  const [evt, setEvt] = useState(null)
+  const [done, setDone] = useState(() => window.matchMedia?.('(display-mode: standalone)').matches)
+  useEffect(() => {
+    const on = (e) => { e.preventDefault(); setEvt(e) }
+    window.addEventListener('beforeinstallprompt', on)
+    window.addEventListener('appinstalled', () => setDone(true))
+    return () => window.removeEventListener('beforeinstallprompt', on)
+  }, [])
+  if (done || !evt) return null
+  return <button className="install" onClick={async () => { evt.prompt(); await evt.userChoice.catch(() => null); setEvt(null) }}>📲 Install app</button>
 }

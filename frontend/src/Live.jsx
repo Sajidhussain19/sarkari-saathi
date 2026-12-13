@@ -97,6 +97,9 @@ export default function Live() {
                 <a href={`/operator?id=${main.app_id}${token ? `&token=${encodeURIComponent(token)}` : ''}`}>Open at desk →</a>
               </div>
             )}
+            {main.visit && (
+              <div className="live-done live-visit">🗓 Comes <b>{main.visit.when_en}</b> · 📍 {main.visit.office.name_en}</div>
+            )}
             {main.checked && (
               <div className="live-done live-status">🔎 Status check by phone · <b>{main.checked.id}</b> → {main.checked.status}</div>
             )}

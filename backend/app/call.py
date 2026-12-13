@@ -60,13 +60,13 @@ def _event(s, etype, **kw):
         pass
 
 
-def start(channel: str = "sim", caller: str | None = None, key: str | None = None) -> dict:
+def start(channel: str = "sim", caller: str | None = None, key: str | None = None, office: str | None = None) -> dict:
     _cleanup()
     sid = key or ("C" + secrets.token_hex(8))
     s = {
         "id": sid, "channel": channel, "caller": caller, "lang": None, "phase": "lang", "scheme": None,
         "elig": 0, "field": 0, "sub": "ask", "pending": None, "data": {}, "silence": 0, "failures": 0,
-        "started": time.time(), "touched": time.time(), "app_id": None, "last": MENU, "log": [],
+        "started": time.time(), "touched": time.time(), "app_id": None, "last": MENU, "log": [], "office": office,
     }
     SESSIONS[sid] = s
     return _reply(s, MENU)
@@ -408,6 +408,9 @@ def _status_answer(s, text: str, digits: str) -> dict:
     s["checked"] = {"id": app["id"], "status": app["status"]}
     say = t(f'status_{app["status"]}', L, name=name, scheme=SCHEMES[app["scheme"]]["name"][L], id=spoken_id(app["id"]),
             reason=app.get("reason") or "")
+    v = store.visit_info(app, L) if app["status"] == "prepared" else None
+    if v:
+        say += " " + t("visit", L, office=v["office"]["name"], when=v["when"])
     return _reply(s, " ".join(say.split()), end=True)
 
 
@@ -433,7 +436,7 @@ def live(window: int = 600) -> list[dict]:
             "id": s["id"][-6:], "channel": s["channel"], "lang": s["lang"], "phase": s["phase"],
             "phase_en": _PHASE_EN.get(s["phase"], s["phase"]), "caller": _mask_caller(s.get("caller")),
             "started": s["started"], "touched": s["touched"], "ended": bool(s.get("ended")), "app_id": s["app_id"],
-            "checked": s.get("checked"), "heard": None, "current": None, "filled": [], "total": 0,
+            "checked": s.get("checked"), "visit": s.get("visit"), "heard": None, "current": None, "filled": [], "total": 0,
         }
         tr = s.get("last_trace")
         if tr:
@@ -466,19 +469,29 @@ async def _finish(s, allow_llm: bool = True) -> dict:
     if allow_llm:
         s["data"] = await nlu.add_english_spellings(s["data"], {f["id"]: f["type"] for f in _fields(s)})
     channel = "kiosk" if s["channel"] == "kiosk" else "phone"
-    app_id = store.create(L, s["scheme"], s["data"], [], channel=channel, consent=bool(s.get("consent_at")))
+    app_id = store.create(L, s["scheme"], s["data"], [], channel=channel, consent=bool(s.get("consent_at")),
+                          office_id=s.get("office"))
     s["app_id"] = app_id
+    visit = store.visit_info(store.get(app_id), L)
+    s["visit"] = visit
     _event(s, "submitted", ms=int((time.time() - s["started"]) * 1000))
     sms_ok = False
     if s.get("caller") and s["channel"] == "twilio":
         from . import telephony  # optional; only for a real phone line
-        sms_ok = telephony.send_sms(s["caller"], t("sms", L, scheme=SCHEMES[s["scheme"]]["name"][L], id=app_id))
+        sms = t("sms", L, scheme=SCHEMES[s["scheme"]]["name"][L], id=app_id)
+        if visit:
+            sms += " " + t("visit", L, office=visit["office"]["name"], when=visit["when"])
+        sms_ok = telephony.send_sms(s["caller"], sms)
     s["phase"] = "done"
     log.info("call %s finished app=%s channel=%s", s["id"], app_id, s["channel"])
     if channel == "kiosk":
         say = t("doneKiosk", L, id=spoken_id(app_id), list=docs)
+        if visit:
+            say += " " + t("visitKiosk", L, when=visit["when"])
     else:
-        say = f'{t("docs", L, list=docs)} {t("done", L, id=spoken_id(app_id), sms=t("smsSent", L) if sms_ok else "")}'
-    out = _reply(s, say, end=True)
+        come = t("visit", L, office=visit["office"]["name"], when=visit["when"]) if visit else ""
+        say = f'{t("docs", L, list=docs)} {come} {t("done", L, id=spoken_id(app_id), sms=t("smsSent", L) if sms_ok else "")}'
+    out = _reply(s, " ".join(say.split()), end=True)
     out["docs"] = [d["label"][L] for d in scheme_docs(s["scheme"])]
+    out["visit"] = visit
     return out

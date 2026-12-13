@@ -16,6 +16,8 @@ import sqlite3
 import time
 from pathlib import Path
 
+from . import offices
+
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data" if Path("/data").exists() else "./data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB = DATA_DIR / "saathi.db"
@@ -26,7 +28,8 @@ RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "30"))
 # verification / approved / rejected -> later updates from the department
 STATUSES = ("prepared", "submitted", "verification", "approved", "rejected")
 
-_COLUMNS = {"channel": "TEXT", "portal_ref": "TEXT", "operator_at": "REAL", "consent_at": "REAL"}
+_COLUMNS = {"channel": "TEXT", "portal_ref": "TEXT", "operator_at": "REAL", "consent_at": "REAL",
+            "office_id": "TEXT", "visit_at": "REAL"}
 
 
 def _conn():
@@ -58,8 +61,33 @@ def mask_aadhaar(value: str | None) -> str | None:
     return f"XXXXXXXX{d[-4:]}" if len(d) >= 4 else value
 
 
-def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "web", consent: bool = True) -> str:
+def booked(office_id: str) -> list[float]:
+    """Visit times already given at this office that are still ahead."""
+    with _conn() as c:
+        return [r[0] for r in c.execute("SELECT visit_at FROM applications WHERE office_id=? AND status='prepared' AND visit_at>?",
+                                        (office_id, time.time() - 3600))]
+
+
+def next_visit(office_id: str, at_office: bool = False) -> float:
+    return offices.estimate(office_id, booked(office_id), at_office=at_office)
+
+
+def visit_info(a: dict, lang: str | None = None) -> dict | None:
+    """Where and when the person should come, in their language."""
+    o = offices.BY_ID.get(a.get("office_id") or "")
+    if not o or not a.get("visit_at"):
+        return None
+    L = lang or a.get("lang") or "en"
+    return {"office": offices.public(o, L), "at": a["visit_at"], "when": offices.when(a["visit_at"], L),
+            "when_en": offices.when(a["visit_at"], "en")}
+
+
+def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "web", consent: bool = True,
+           office_id: str | None = None) -> str:
     app_id = new_id()
+    if office_id not in offices.BY_ID:
+        office_id = offices.match((data.get("district") or {}).get("value"))
+    visit_at = next_visit(office_id, at_office=channel == "kiosk")
     data = {k: dict(v) for k, v in data.items()}
     if "aadhaar" in data:
         data["aadhaar"]["value"] = mask_aadhaar(data["aadhaar"].get("value"))
@@ -67,10 +95,10 @@ def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "
     purge_old()
     with _conn() as c:
         c.execute(
-            "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at, office_id, visit_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (app_id, time.time(), lang, scheme, json.dumps(data, ensure_ascii=False), json.dumps(docs),
-             "prepared", None, channel, time.time() if consent else None),
+             "prepared", None, channel, time.time() if consent else None, office_id, visit_at),
         )
     return app_id
 

@@ -439,3 +439,26 @@ def test_live_view_needs_operator_token(monkeypatch):
     monkeypatch.setenv("OPERATOR_TOKEN", "s3cret")
     assert client.get("/api/call/live").status_code == 401
     assert client.get("/api/call/live?token=s3cret").status_code == 200
+
+
+def test_call_ends_with_office_and_visit_time():
+    sid = call.start("sim")["session"]
+    run(sid, digits="3")
+    run(sid, "I need old age pension")
+    for _ in range(5):
+        run(sid, digits="1")
+    answers = {"name": "Lakshmamma", "text": "Guntur", "age": "68#", "phone": "9876543210#", "aadhaar": AADHAAR + "#",
+               "account": "123456789#", "ifsc": "SBIN0001234"}
+    r = None
+    for _ in range(30):
+        s = call.get(sid)
+        if s["phase"] == "done":
+            break
+        f = call._fields(s)[s["field"]]
+        if s["sub"] == "confirm":
+            r = run(sid, digits="1"); continue
+        a = answers.get(f["type"], "Guntur")
+        r = run(sid, digits=a) if a.endswith("#") else run(sid, a)
+    assert r["end"] and r["visit"]["office"]["name_en"] == "MeeSeva Centre, Guntur"
+    assert "Please come" in r["say"] and r["visit"]["when"] in r["say"]
+    assert {x["id"]: x for x in call.live()}[sid[-6:]]["visit"]["office"]["id"] == "gnt-meeseva"

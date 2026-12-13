@@ -14,11 +14,11 @@ MENU = (
 T = {
     "welcome": {
         "hi": "मैं सरकारी साथी हूँ। मैं फ़ोन पर ही बोलकर आपका पेंशन फ़ॉर्म तैयार कर दूँगी। किसी भी समय दोबारा सुनने के लिए शून्य दबाइए, "
-              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे विधवा पेंशन चाहिए। पहले किया आवेदन देखना हो तो नौ दबाइए।",
+              "और पीछे जाने के लिए स्टार दबाइए। बताइए, आपको किस चीज़ में मदद चाहिए? जैसे, मुझे दिखाई नहीं देता, मुझे पेंशन चाहिए। पहले किया आवेदन देखना हो तो नौ दबाइए।",
         "te": "నేను సర్కారీ సాథీని. ఫోన్‌లో మాట్లాడితేనే మీ పింఛను ఫారం సిద్ధం చేస్తాను. ఎప్పుడైనా మళ్ళీ వినడానికి సున్నా నొక్కండి, "
-              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు వృద్ధాప్య పింఛను కావాలి. ఇదివరకు చేసిన దరఖాస్తు స్థితి కోసం తొమ్మిది నొక్కండి.",
+              "వెనక్కి వెళ్ళడానికి స్టార్ నొక్కండి. చెప్పండి, మీకు ఏ సహాయం కావాలి? ఉదాహరణకు, నాకు కళ్ళు కనిపించవు, పింఛను కావాలి. ఇదివరకు చేసిన దరఖాస్తు స్థితి కోసం తొమ్మిది నొక్కండి.",
         "en": "I am Sarkari Saathi. I will prepare your pension form right here on the phone, just by talking. Press zero any time to hear "
-              "something again, and star to go back. Tell me, what do you need help with? For example, I need a widow pension. To check an application you already made, press nine.",
+              "something again, and star to go back. Tell me, what do you need help with? For example, I am blind, I need a pension. To check an application you already made, press nine.",
     },
     # Kiosk at the office: screen + headphones. Same questions, touch instead of keys.
     "welcomeKiosk": {
@@ -54,14 +54,14 @@ T = {
         "en": "Say it, or type it on the keypad and press hash at the end.",
     },
     "intentUnknown": {
-        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं विधवा, वृद्धावस्था और दिव्यांग पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం వితంతు, వృద్ధాప్య, దివ్యాంగుల పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "Sorry, I did not understand. Right now I can help with the widow, old-age and disability pensions. Which one do you need?",
+        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। अभी मैं दिव्यांग, वृद्धावस्था और विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
+        "te": "క్షమించండి, నాకు అర్థం కాలేదు. ప్రస్తుతం దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
+        "en": "Sorry, I did not understand. Right now I can help with the disability, old-age and widow pensions. Which one do you need?",
     },
     "comingSoon": {
-        "hi": "{s} जल्द आ रहा है। अभी मैं विधवा, वृद्धावस्था और दिव्यांग पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
-        "te": "{s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు, వృద్ధాప్య, దివ్యాంగుల పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
-        "en": "{s} is coming soon. Right now I can help with the widow, old-age and disability pensions. Which one do you need?",
+        "hi": "{s} जल्द आ रहा है। अभी मैं दिव्यांग, वृद्धावस्था और विधवा पेंशन में मदद कर सकती हूँ। आपको कौन सी चाहिए?",
+        "te": "{s} త్వరలో వస్తుంది. ప్రస్తుతం దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛనులో సహాయం చేయగలను. మీకు ఏది కావాలి?",
+        "en": "{s} is coming soon. Right now I can help with the disability, old-age and widow pensions. Which one do you need?",
     },
     "confirmScheme": {
         "hi": "आप {s} के लिए आवेदन करना चाहते हैं, सही?",
@@ -180,6 +180,17 @@ T = {
         "hi": "{name}जी, आपका {scheme} का आवेदन, टोकन {id}, वापस भेजा गया है। कारण: {reason}। कृपया दफ़्तर आइए। धन्यवाद।",
         "te": "{name} గారూ, మీ {scheme} దరఖాస్తు, టోకెన్ {id}, వెనక్కి పంపబడింది. కారణం: {reason}. దయచేసి ఆఫీసుకు రండి. ధన్యవాదాలు.",
         "en": "{name}, your {scheme} application, token {id}, was sent back. Reason: {reason}. Please visit the office. Thank you.",
+    },
+    # Office and visit time, said at the end of every application.
+    "visit": {
+        "hi": "आपका केंद्र है: {office}। आइए {when}। लाइन में खड़े होने की ज़रूरत नहीं।",
+        "te": "మీ కేంద్రం: {office}. రండి: {when}. క్యూలో నిలబడాల్సిన అవసరం లేదు.",
+        "en": "Your centre is {office}. Please come {when}. No need to stand in the queue.",
+    },
+    "visitKiosk": {
+        "hi": "काउंटर पर आपकी बारी: {when}।",
+        "te": "కౌంటర్ వద్ద మీ వంతు: {when}.",
+        "en": "Your turn at the counter: {when}.",
     },
 }
 

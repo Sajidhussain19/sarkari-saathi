@@ -13,9 +13,9 @@ const S = {
     en: 'Hello, I am Sarkari Saathi. I will help you fill a government form just by speaking. Tell me, what do you need help with?',
   },
   welcomeHint: {
-    hi: 'जैसे: "मेरे पति नहीं रहे, मुझे पेंशन चाहिए"',
-    te: 'ఉదా: "నా భర్త చనిపోయారు, పింఛను కావాలి"',
-    en: 'For example: "My husband passed away, I need a pension"',
+    hi: 'जैसे: "मुझे दिखाई नहीं देता, पेंशन चाहिए"',
+    te: 'ఉదా: "నాకు కళ్ళు కనిపించవు, పింఛను కావాలి"',
+    en: 'For example: "I am blind, I need a pension"',
   },
   intentUnknown: {
     hi: 'माफ़ कीजिए, मैं समझ नहीं पाई। आप पेंशन, राशन कार्ड, किसान योजना या इलाज के बारे में पूछ सकती हैं।',
@@ -28,9 +28,9 @@ const S = {
     en: (s) => `You want to apply for ${s}, right?`,
   },
   comingSoon: {
-    hi: (s) => `${s} जल्द आ रहा है। अभी मैं विधवा, वृद्धावस्था और दिव्यांग पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
-    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం వితంతు పింఛను, వృద్ధాప్య పింఛను ఫారాలు నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
-    en: (s) => `${s} is coming soon. Right now I can fill the widow pension and old-age pension forms. Anything else I can help with?`,
+    hi: (s) => `${s} जल्द आ रहा है। अभी मैं दिव्यांग, वृद्धावस्था और विधवा पेंशन के फ़ॉर्म भर सकती हूँ। कोई और मदद चाहिए?`,
+    te: (s) => `${s} త్వరలో వస్తుంది. ప్రస్తుతం దివ్యాంగుల, వృద్ధాప్య, వితంతు పింఛను ఫారాలు నింపగలను. ఇంకేదైనా సహాయం కావాలా?`,
+    en: (s) => `${s} is coming soon. Right now I can fill the disability, old-age and widow pension forms. Anything else I can help with?`,
   },
   offerOldAge: {
     hi: 'लेकिन अगर आपकी उम्र साठ साल या उससे ज़्यादा है, तो मैं वृद्धावस्था पेंशन का फ़ॉर्म भर सकती हूँ। क्या आपकी उम्र साठ साल या ज़्यादा है?',
@@ -103,9 +103,20 @@ const S = {
   },
   submitting: { hi: 'आवेदन जमा हो रहा है…', te: 'దరఖాస్తు సమర్పిస్తున్నాం…', en: 'Submitting your application…' },
   done: {
-    hi: (id) => `बधाई हो! आपका आवेदन तैयार है। आपका नंबर है ${id}। यह नंबर और असली कागज़ लेकर नज़दीकी मी-सेवा या CSC केंद्र जाइए। ऑपरेटर QR कोड स्कैन करेंगे और सरकारी पोर्टल पर जमा कर देंगे। किसी एजेंट को पैसे मत दीजिए।`,
-    te: (id) => `అభినందనలు! మీ దరఖాస్తు సిద్ధంగా ఉంది. మీ నంబర్ ${id}. ఈ నంబర్, అసలు పత్రాలతో దగ్గరలోని మీసేవ కేంద్రానికి వెళ్ళండి. ఆపరేటర్ QR కోడ్ స్కాన్ చేసి ప్రభుత్వ పోర్టల్‌లో సమర్పిస్తారు. ఏ ఏజెంట్‌కూ డబ్బు ఇవ్వకండి.`,
-    en: (id) => `Congratulations! Your application is ready. Your number is ${id}. Take it and your original papers to the nearest MeeSeva or CSC centre. The operator scans the QR code and files it on the government portal. Do not pay any agent.`,
+    hi: (id) => `बधाई हो! आपका आवेदन अधिकारी की डेस्क पर भेज दिया गया है। आपका नंबर है ${id}। किसी एजेंट को पैसे मत दीजिए।`,
+    te: (id) => `అభినందనలు! మీ దరఖాస్తు అధికారి డెస్క్‌కు పంపబడింది. మీ నంబర్ ${id}. ఏ ఏజెంట్‌కూ డబ్బు ఇవ్వకండి.`,
+    en: (id) => `Congratulations! Your application has been sent to the officer's desk. Your number is ${id}. Do not pay any agent.`,
+  },
+  officeAsk: {
+    hi: (name, when) => `आप किस केंद्र पर जाएँगे? सबसे नज़दीकी है ${name}, जहाँ आप ${when} आ सकते हैं। इसे चुनने के लिए "हाँ" कहिए, या नीचे कोई दूसरा केंद्र दबाइए।`,
+    te: (name, when) => `మీరు ఏ కేంద్రానికి వెళ్తారు? దగ్గరిది ${name}, అక్కడికి ${when} రావచ్చు. దీన్ని ఎంచుకోవడానికి "అవును" అనండి, లేదా కింద వేరే కేంద్రం నొక్కండి.`,
+    en: (name, when) => `Which centre will you visit? The nearest is ${name}, where you can come ${when}. Say "yes" to choose it, or tap another centre below.`,
+  },
+  officeTap: { hi: 'नीचे से कोई केंद्र दबाइए।', te: 'కింద ఒక కేంద్రం నొక్కండి.', en: 'Please tap a centre below.' },
+  visit: {
+    hi: (name, when) => `आपका केंद्र है ${name}। आइए ${when}। अपने असली कागज़ साथ लाइए, लाइन में खड़े होने की ज़रूरत नहीं।`,
+    te: (name, when) => `మీ కేంద్రం ${name}. రండి: ${when}. మీ అసలు పత్రాలు తీసుకురండి, క్యూలో నిలబడాల్సిన అవసరం లేదు.`,
+    en: (name, when) => `Your centre is ${name}. Please come ${when}. Bring your original papers; no need to stand in the queue.`,
   },
   status: {
     prepared: { hi: 'आपका आवेदन तैयार है। इसे लेकर मी-सेवा या CSC केंद्र जाइए।', te: 'మీ దరఖాస్తు సిద్ధంగా ఉంది. దీన్ని మీసేవ కేంద్రానికి తీసుకెళ్ళండి.', en: 'Your application is ready. Take it to a MeeSeva or CSC centre.' },
@@ -123,6 +134,13 @@ const S = {
     speaking: { hi: 'बोल रही हूँ…', te: 'మాట్లాడుతున్నాను…', en: 'Speaking…' },
     yes: { hi: 'हाँ', te: 'అవును', en: 'Yes' },
     no: { hi: 'ना', te: 'కాదు', en: 'No' },
+    chooseOffice: { hi: 'अपना केंद्र चुनिए', te: 'మీ కేంద్రం ఎంచుకోండి', en: 'Choose your centre' },
+    nearest: { hi: 'सबसे नज़दीक', te: 'దగ్గరిది', en: 'Nearest' },
+    comeAt: { hi: 'आने का समय', te: 'రావాల్సిన సమయం', en: 'Come at' },
+    waiting: { hi: 'पहले से बुक', te: 'ఇప్పటికే బుక్', en: 'already booked' },
+    yourVisit: { hi: 'आपकी विज़िट', te: 'మీ సందర్శన', en: 'Your visit' },
+    bring: { hi: 'साथ लाइए', te: 'తీసుకురండి', en: 'Bring' },
+    estimate: { hi: 'केंद्र की कतार से अनुमानित समय', te: 'కేంద్రం క్యూ ఆధారంగా అంచనా సమయం', en: 'Estimated from the centre’s queue' },
     next: { hi: 'आगे', te: 'ముందుకు', en: 'Next' },
     back: { hi: 'पीछे', te: 'వెనక్కి', en: 'Back' },
     repeat: { hi: 'दोबारा सुनें', te: 'మళ్ళీ వినండి', en: 'Hear again' },

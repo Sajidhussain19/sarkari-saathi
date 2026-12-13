@@ -7,6 +7,11 @@ import { Logo } from './components.jsx'
 const LANG_NAME = { hi: 'Hindi', te: 'Telugu', en: 'English' }
 const CHANNEL = { phone: '📞 Phone call', web: '📱 Smartphone', sim: '📞 Phone call', kiosk: '🎧 Office kiosk' }
 
+function visitShort(ts) {
+  const d = new Date(ts * 1000)
+  return d.toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+}
+
 function fmt(f) {
   if (!f.value) return '—'
   if (f.type === 'aadhaar') return `XXXX XXXX ${String(f.value).slice(-4)}`
@@ -113,7 +118,8 @@ export default function Operator() {
                   <span>{a.name || '—'}</span>
                   <span>{a.scheme_name}</span>
                   <span>{CHANNEL[a.channel] || a.channel} · {LANG_NAME[a.lang] || a.lang}</span>
-                  <span>{Math.max(0, Math.round((Date.now() / 1000 - a.created) / 60))} min ago</span>
+                  {a.visit_at ? <span className="op-visit">🕐 {visitShort(a.visit_at)}{a.office ? ` · ${a.office.replace(/^(MeeSeva Centre|Common Service Centre), /, '')}` : ''}</span>
+                    : <span>{Math.max(0, Math.round((Date.now() / 1000 - a.created) / 60))} min ago</span>}
                 </button>
               </li>
             ))}
@@ -131,6 +137,7 @@ export default function Operator() {
             </div>
             <span className={`status-pill ${app.status}`}>{{ prepared: 'Ready to file', submitted: 'Filed on portal', verification: 'Under verification', approved: 'Approved', rejected: 'Sent back' }[app.status] || app.status}</span>
           </div>
+          {app.visit && <p className="op-visitbox">🕐 Citizen comes <b>{app.visit.when}</b> · 📍 {app.visit.office.name}</p>}
           <p className="op-meta">
             {CHANNEL[app.channel] || app.channel} · spoken in {LANG_NAME[app.lang] || app.lang} ·
             prepared {new Date(app.created * 1000).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} ·

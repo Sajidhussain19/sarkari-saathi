@@ -10,17 +10,17 @@ PHRASES = {
     "hi": ["मेरे पति नहीं रहे मुझे पेंशन चाहिए", "हाँ", "हाँ", "हाँ जी", "हाँ", "हाँ",
            "मेरा नाम कमला देवी है", "हाँ", "रमेश कुमार", "हाँ", "15 मार्च 2024", "हाँ", "पचपन साल", "हाँ",
            "रामपुर", "हाँ", "गया", "हाँ", "987", "98765 43210", "हाँ", "2345 6789 0123", "2345 6789 0124", "हाँ",
-           "334567891", "हाँ", "IFSC क्या होता है", "एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार", "हाँ", "आगे", "ठीक है"],
+           "334567891", "हाँ", "IFSC क्या होता है", "एस बी आई एन ज़ीरो ज़ीरो ज़ीरो एक दो तीन चार", "हाँ", "आगे", "ठीक है", "हाँ"],
     # Telugu old-age pension, with an age below 60 caught and corrected.
     "te": ["నాకు వృద్ధాప్య పింఛను కావాలి", "అవును", "అవును", "అవును", "అవును", "అవును",
            "నా పేరు లక్ష్మమ్మ", "అవును", "వెంకటేశ్వర్లు", "అవును", "యాభై ఐదు", "అరవై ఐదు", "అవును",
            "కొండాపూర్", "అవును", "నల్గొండ", "అవును", "98765 43210", "అవును", "2345 6789 0124", "అవును",
-           "334567891", "అవును", "SBIN0001234", "అవును", "ముందుకు", "సరే"],
+           "334567891", "అవును", "SBIN0001234", "అవును", "ముందుకు", "సరే", "అవును"],
     # English: not a widow -> offered old-age pension -> completes it.
     "en": ["I need a widow pension", "yes", "yes", "no", "yes", "yes", "yes", "yes", "yes",
            "my name is Ram Lal", "yes", "Shyam Lal", "yes", "sixty", "no, it is sixty eight", "yes", "Rampur", "yes", "Gaya", "yes",
            "9876543210", "yes", "234567890124", "yes", "334567891", "yes", "S B I N zero zero zero one two three four", "yes",
-           "next", "okay"],
+           "next", "okay", "yes"],
 }[LANG]
 
 FAKE_SR = """
@@ -46,7 +46,7 @@ window.SpeechRecognition = window.webkitSpeechRecognition = FakeSR;
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     pg = b.new_page(viewport={"width": 1280, "height": 860})
-    pg.add_init_script(FAKE_SR)
+    pg.add_init_script(FAKE_SR + "\ntry { sessionStorage.setItem('ss.splash', '1') } catch (e) {}")
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(BASE)
@@ -58,6 +58,8 @@ with sync_playwright() as p:
         print("TRACKING", pg.locator(".track-id").inner_text(), f"in {time.time()-t0:.0f}s")
         pg.wait_for_selector(".handoff img", timeout=5000)
         print("QR shown for the operator handoff")
+        pg.wait_for_selector(".visit-card", timeout=5000)
+        print("VISIT", pg.locator(".visit-when").inner_text(), "|", pg.locator(".visit-office").inner_text())
     except Exception as e:
         print("FAILED", e)
         pg.screenshot(path="/tmp/voice_fail.png")

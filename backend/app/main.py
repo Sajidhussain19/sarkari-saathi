@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import call, extract, nlu, providers, store, telephony
+from . import offices, call, extract, nlu, providers, store, telephony
 from .pdf import render_pdf
 from .schemes import FIELD_BY_ID, FLOWS, SCHEMES, public_config, scheme_fields
 
@@ -73,10 +73,12 @@ class ApplicationIn(BaseModel):
     data: dict[str, FieldValue]
     docs: dict[str, str] = {}  # doc_id -> data URL (jpeg)
     consent: bool = False
+    office_id: str | None = None
 
 
 class CallStartIn(BaseModel):
     channel: str = "sim"
+    office: str | None = None
 
 
 class CallTurnIn(BaseModel):
@@ -192,22 +194,35 @@ async def create_application(body: ApplicationIn, request: Request):
         return JSONResponse({"errors": errors}, status_code=422)
     if _allow_paid(request):
         clean = await nlu.add_english_spellings(clean, {f["id"]: f["type"] for f in scheme_fields(body.scheme)})
-    app_id = store.create(body.lang, body.scheme, clean, list(body.docs), channel="web", consent=True)
+    app_id = store.create(body.lang, body.scheme, clean, list(body.docs), channel="web", consent=True, office_id=body.office_id)
     for doc_id, url in body.docs.items():
         m = re.match(r"data:image/\w+;base64,(.+)", url or "")
         if m and len(m.group(1)) < 4_000_000:
             store.save_doc(app_id, re.sub(r"\W", "", doc_id), base64.b64decode(m.group(1)))
     log.info("application created %s docs=%d", app_id, len(body.docs))
-    return {"id": app_id}
+    return {"id": app_id, "visit": store.visit_info(store.get(app_id), body.lang)}
+
+
+@app.get("/api/offices")
+def list_offices(lang: str = "en", district: str = ""):
+    """Offices to choose from, the nearest first, each with the next estimated visit time."""
+    best = offices.match(district) if district else None
+    out = []
+    for o in offices.OFFICES:
+        at = store.next_visit(o["id"])
+        out.append({**offices.public(o, lang), "next_at": at, "when": offices.when(at, lang),
+                    "waiting": len(store.booked(o["id"])), "nearest": o["id"] == best})
+    out.sort(key=lambda x: (not x["nearest"],))
+    return {"offices": out}
 
 
 @app.get("/api/applications/{app_id}")
-def get_application(app_id: str):
+def get_application(app_id: str, lang: str | None = None):
     a = store.get(app_id)
     if not a:
         raise HTTPException(404, "not found")
     return {"id": a["id"], "status": a["status"], "reason": a["reason"], "created": a["created"], "scheme": a["scheme"],
-            "channel": a.get("channel") or "web"}
+            "channel": a.get("channel") or "web", "visit": store.visit_info(a, lang or a["lang"])}
 
 
 @app.get("/api/applications/{app_id}/pdf")
@@ -270,7 +285,9 @@ def operator_queue(request: Request):
         name = (a["data"].get("full_name") or {})
         out.append({"id": a["id"], "scheme": a["scheme"], "scheme_name": SCHEMES[a["scheme"]]["name"]["en"],
                     "name": name.get("value_en") or name.get("value"), "channel": a.get("channel") or "web",
-                    "lang": a["lang"], "created": a["created"]})
+                    "lang": a["lang"], "created": a["created"], "visit_at": a.get("visit_at"),
+                    "office": (offices.BY_ID.get(a.get("office_id") or "") or {}).get("name", {}).get("en")})
+    out.sort(key=lambda x: x["visit_at"] or 0)
     return {"waiting": out}
 
 
@@ -289,7 +306,7 @@ def operator_get(app_id: str, request: Request):
     return {"id": a["id"], "scheme": a["scheme"], "scheme_name": SCHEMES[a["scheme"]]["name"], "lang": a["lang"],
             "channel": a.get("channel") or "web", "status": a["status"], "reason": a["reason"],
             "portal_ref": a.get("portal_ref"), "created": a["created"], "consent": bool(a.get("consent_at")),
-            "fields": fields, "documents": docs}
+            "fields": fields, "documents": docs, "visit": store.visit_info(a, "en")}
 
 
 @app.get("/api/operator/applications/{app_id}/docs/{doc_id}")
@@ -339,7 +356,8 @@ def call_live(request: Request):
 @app.post("/api/call/start")
 def call_start(body: CallStartIn):
     """In-browser phone simulator: same engine as the real phone line."""
-    return call.start(channel="sim" if body.channel != "kiosk" else "kiosk")
+    return call.start(channel="sim" if body.channel != "kiosk" else "kiosk",
+                      office=body.office if body.office in offices.BY_ID else None)
 
 
 @app.post("/api/call/turn")
