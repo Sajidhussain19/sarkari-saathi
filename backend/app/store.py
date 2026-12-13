@@ -110,6 +110,18 @@ def create(lang: str, scheme: str, data: dict, docs: list[str], channel: str = "
         data["aadhaar"]["value_en"] = None
     purge_old()
     with _conn() as c:
+        if shop:
+            # Serialize allocation and insertion so concurrent requests cannot reuse a number.
+            if db.BACKEND == "supabase":
+                c.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (office_id,))
+            else:
+                c.execute("BEGIN IMMEDIATE")
+            day = offices.dt.datetime.fromtimestamp(visit_at, offices.IST).date()
+            start = offices.dt.datetime.combine(day, offices.dt.time(), offices.IST).timestamp()
+            end = start + 86400
+            row = c.execute("SELECT COALESCE(MAX(queue_no), 0) FROM applications WHERE office_id=? AND visit_at>=? AND visit_at<?",
+                            (office_id, start, end)).fetchone()
+            queue_no = row[0] + 1
         c.execute(
             "INSERT INTO applications (id, created, lang, scheme, data, docs, status, reason, channel, consent_at, office_id, visit_at, queue_no) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
