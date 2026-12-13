@@ -146,7 +146,7 @@ export default function Operator() {
           </p>
 
           <h2>1 · Copy into the portal</h2>
-          <p className="op-hint">Every value was read back to the citizen and confirmed by them. Aadhaar checksum already verified.</p>
+          <p className="op-hint">Every value was read back to the citizen and confirmed by them. Use fictional details only in this demo.</p>
           <table className="op-table">
             <tbody>
               {app.fields.map((f) => (
@@ -158,7 +158,7 @@ export default function Operator() {
                     {f.type === 'aadhaar' && <small className="op-en">Only the last 4 digits are stored. Type the full number from the original card.</small>}
                   </td>
                   <td className="op-copy">
-                    {f.type !== 'aadhaar' && f.value && (
+                    {f.type !== 'aadhaar' && f.value && !(f.type === 'card' && String(f.value).startsWith('XXXX')) && (
                       <button type="button" className="ghost" onClick={() => copy(f.id, f.value_en && f.type !== 'date' ? f.value_en : f.value)}>
                         {copied === f.id ? '✓' : 'Copy'}
                       </button>
