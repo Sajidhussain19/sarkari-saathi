@@ -82,3 +82,39 @@ def test_fields(ftype, text, value):
 def test_rejects(ftype, text, err):
     res = extract_field(ftype, text, today=TODAY)
     assert res["error"] in (err, "empty")
+
+
+# ---- Telugu numbers the way people actually say them (and speech engines write them) ----
+import pytest
+from app.extract import extract_field as _E
+
+_PHONE = "9876543210"
+
+
+@pytest.mark.parametrize("said", [
+    "తొమ్మిది ఎనిమిది ఏడు ఆరు ఐదు నాలుగు మూడు రెండు ఒకటి సున్నా",
+    "Thommidi, Enimidi, Yedu, Aaru, Aidhu, Nalugu, Mudu, Rendu, Okati, Sunna.",
+    "tommidi enimidi edu aru aidu naalugu moodu rendu okkati sunnaa",
+    "నైన్ ఎయిట్ సెవెన్ సిక్స్ ఫైవ్ ఫోర్ త్రీ టూ వన్ జీరో",
+    "తొమ్మిదెనిమిది ఏడు ఆరు ఐదు నాలుగు మూడు రెండు ఒకటి సున్న",
+    "తొంభై ఎనిమిది ఏడు ఆరు ఐదు నాలుగు మూడు రెండు ఒక్కటి సున్నా",
+    "नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो",
+    "tomidhi enimdi yedu aaru aidhu nalgu moodu rendu okati sunna",
+    "నా నంబర్ 98765 43210 అండి",
+])
+def test_phone_numbers_in_telugu_every_way(said):
+    assert _E("phone", said)["value"] == _PHONE
+
+
+@pytest.mark.parametrize("said,age", [
+    ("అరవై ఎనిమిది", "68"), ("aravai enimidi", "68"), ("అరవై ఎనిమిదేళ్ళు", "68"), ("అరవైఎనిమిది", "68"),
+    ("డెబ్బై రెండు సంవత్సరాలు", "72"), ("sixty eight", "68"),
+])
+def test_ages_in_telugu(said, age):
+    assert _E("age", said)["value"] == age
+
+
+def test_number_words_do_not_appear_from_ordinary_words():
+    from app.extract import digits_from_speech
+    assert digits_from_speech("I want to speak English") == ""
+    assert digits_from_speech("my number is done") == ""

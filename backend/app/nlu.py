@@ -59,6 +59,12 @@ async def understand(step: str, text: str, field_id: str | None = None, allow_ll
             if f["type"] == "ifsc":
                 v = v.upper().replace(" ", "")
             err = extract.validate(f["type"], v)
+            # Never let the AI add or change digits of a number: if our parser heard digits, they decide.
+            rule_digits = re.sub(r"\D", "", str(rule.get("value") or ""))
+            if f["type"] in ("phone", "aadhaar", "account") and rule_digits and v != rule_digits:
+                out["field"] = result
+                log.info("field %s: AI digits ignored, keeping what was heard", f["id"])
+                return out
             # Trust the LLM only when its answer passes the same validator; otherwise keep the rule result.
             if err is None or result["error"] is not None:
                 result = {"value": v, "value_en": llm.get("value_en"), "error": err, "source": "llm"}

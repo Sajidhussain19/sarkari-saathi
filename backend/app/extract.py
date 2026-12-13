@@ -56,6 +56,118 @@ MULTIPLIERS = {
 }
 REPEATERS = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3, "డబుల్": 2, "ట్రిపుల్": 3}
 
+# More ways people (and speech engines) write numbers. Digit words first: these matter most,
+# because phone, Aadhaar and account numbers are spoken one digit at a time.
+_MORE_DIGITS = {
+    0: "సున్నా సున్న సున సొన్న సున్నం శూన్యం జీరో జిరో sunna sunnaa suna soonna sunnah sunnam shunyam sunya soonya "
+       "zeero jeero ज़ीरो जीरो शून्य",
+    1: "ఒకటి ఒక్కటి ఒకటీ ఒక్కటీ వన్ okati okkati okate okkate okati okatee okathi okkathi wan वन",
+    2: "రెండు రెండూ రెండో రెండ్ టూ rendu rendoo rendhu randu rendo tu टू",
+    3: "మూడు మూడూ మూడో త్రీ mudu moodu moodoo mudhu moodhu mooddu muudu thri tri थ्री",
+    4: "నాలుగు నాలుగూ నాల్గు నాలుగో ఫోర్ nalugu naalugu nalgu naalgu nalugoo naluggu nalagu phor फोर फ़ोर",
+    5: "ఐదు ఐదూ అయిదు అయిదూ ఐదో ఫైవ్ aidu aidhu ayidu ayidhu aydu aidhoo aidoo ayduu faiv phaiv फाइव फ़ाइव फाईव",
+    6: "ఆరు ఆరూ ఆరో సిక్స్ aaru aru aaroo aaru aarru siks सिक्स",
+    7: "ఏడు ఏడూ యేడు ఏడో సెవెన్ సెవన్ yedu edu eedu yedhu edhu yeadu eadu yedoo sevan seven सेवन सेवेन",
+    8: "ఎనిమిది ఎనమిది ఎనిమిదీ ఎనిమిధి ఎనిమది ఎయిట్ ఏట్ enimidi enimidhi enmidi yenimidi enamidi enimadi "
+       "enimidhi yenumidi enumidi eight eit ait एट एइट",
+    9: "తొమ్మిది తొమిది తొమ్మిదీ తొమ్మది తొమ్మిధి నైన్ tommidi thommidi tommidhi thommidhi tomidi thomidi "
+       "tommadi thommadi tomidhi nain नाइन नाईन",
+}
+for _d, _ws in _MORE_DIGITS.items():
+    for _w in _ws.split():
+        NUM_WORDS.setdefault(_w, _d)
+NUM_WORDS.update({
+    # Telugu 10-19 and tens, in Telugu script and romanised
+    "పది": 10, "పదకొండు": 11, "పన్నెండు": 12, "పదమూడు": 13, "పధ్నాలుగు": 14, "పద్నాలుగు": 14, "పదిహేను": 15,
+    "పదహారు": 16, "పదిహేడు": 17, "పద్దెనిమిది": 18, "పందొమ్మిది": 19, "ఇరువై": 20, "నలబై": 40, "యాబై": 50,
+    "డెబ్బయి": 70, "ఎనబై": 80, "తొంబై": 90, "అరవయి": 60,
+    "padi": 10, "padakondu": 11, "pannendu": 12, "padamudu": 13, "padnalugu": 14, "padihenu": 15, "padaharu": 16,
+    "padihedu": 17, "paddenimidi": 18, "pandommidi": 19, "iravai": 20, "iruvai": 20, "muppai": 30, "muppy": 30,
+    "nalabhai": 40, "nalabai": 40, "yabhai": 50, "yaabhai": 50, "yabai": 50, "aravai": 60, "aravay": 60,
+    "debbai": 70, "debbhai": 70, "enabhai": 80, "enabai": 80, "tombhai": 90, "tombai": 90, "thombai": 90,
+})
+# Only inside a number answer: English words a speech engine writes for digits.
+_SOUNDALIKE = {"for": 4, "fore": 4, "to": 2, "too": 2, "won": 1, "ate": 8, "free": 3, "tree": 3, "nein": 9, "o": 0}
+_TE_VOWEL_SIGN = {"ా": "ఆ", "ి": "ఇ", "ీ": "ఈ", "ు": "ఉ", "ూ": "ఊ", "ె": "ఎ", "ే": "ఏ", "ై": "ఐ", "ొ": "ఒ", "ో": "ఓ"}
+_TE_RE = re.compile(r"[ఀ-౿]")
+
+
+def _digit_vocab() -> dict[str, int]:
+    """Number words below 100 used to split run-together speech, plus Telugu stems ('ఎనిమిద' of 'ఎనిమిది')."""
+    v = {w: n for w, n in NUM_WORDS.items() if 0 <= n <= 99 and len(w) >= 2}
+    for w, n in list(v.items()):
+        if _TE_RE.search(w) and w[-1] in _TE_VOWEL_SIGN and len(w) >= 3:
+            v.setdefault(w[:-1], n)  # stem, for sandhi: తొమ్మిద+ెనిమిది
+    return v
+
+
+def _lev(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def _split_glued(tok: str, vocab: dict[str, int]) -> list[int] | None:
+    """'తొమ్మిదెనిమిది' -> [9, 8], 'ninefive' -> [9, 5]. None unless the whole token is digit words."""
+    best: dict[int, list[int]] = {0: []}
+    for i in range(len(tok)):
+        if i not in best:
+            continue
+        rest = tok[i:]
+        if rest[0] in _TE_VOWEL_SIGN:  # vowel merged into the next word: ె -> ఎ
+            rest = _TE_VOWEL_SIGN[rest[0]] + rest[1:]
+        for w, n in vocab.items():
+            if rest.startswith(w):
+                j = i + len(w)
+                # a stem must be followed by a merged vowel sign, or end the token after its word
+                if j not in best or len(best[j]) > len(best[i]) + 1:
+                    best[j] = best[i] + [n]
+    vals = best.get(len(tok)) if len(tok) in best and best[len(tok)] else None
+    return _pair_tens(vals) if vals else None
+
+
+def _pair_tens(vals: list[int]) -> list[int]:
+    """[60, 8] -> [68]: a tens word followed by a digit is one number."""
+    out: list[int] = []
+    for v in vals:
+        if out and 20 <= out[-1] <= 90 and out[-1] % 10 == 0 and 1 <= v <= 9:
+            out[-1] += v
+        else:
+            out.append(v)
+    return out
+
+
+def _number_values(tok: str, loose: bool, vocab: dict[str, int] | None = None) -> list[int] | None:
+    """Values one spoken token stands for, or None if it is not a number."""
+    if tok in NUM_WORDS:
+        return [NUM_WORDS[tok]]
+    if loose and tok in _SOUNDALIKE:
+        return [_SOUNDALIKE[tok]]
+    vocab = vocab or _digit_vocab()
+    glued = _split_glued(tok, vocab)
+    if glued:
+        return glued
+    if _TE_RE.search(tok):
+        # Telugu suffix glued on: 'ఎనిమిదేళ్ళు' (eight years), 'రెండుకి'
+        for w in sorted(vocab, key=len, reverse=True):
+            if len(w) >= 3 and tok.startswith(w) and _TE_RE.search(w):
+                return [vocab[w]]
+        return None
+    if loose and tok.isalpha() and len(tok) >= 4:
+        # Romanised words heard slightly differently: 'tomidhi', 'enimdi', 'naalgu'
+        cands = [(w, n) for w, n in NUM_WORDS.items() if w.isascii() and w.isalpha() and len(w) >= 4]
+        scored = sorted((_lev(tok, w), -len(w), n) for w, n in cands)
+        if scored:
+            d, _, n = scored[0]
+            if d <= (1 if len(tok) < 7 else 2):
+                return [n]
+    return None
+
+
 # Devanagari / Telugu digits -> ASCII
 _DIGIT_MAP = {ord(c): str(i) for i, c in enumerate("०१२३४५६७८९")}
 _DIGIT_MAP.update({ord(c): str(i) for i, c in enumerate("౦౧౨౩౪౫౬౭౮౯")})
@@ -72,36 +184,62 @@ def _tokens(text: str) -> list[str]:
     return [t for t in re.split(r"[\s,.;:!?।\-/]+", normalize(text).lower()) if t]
 
 
-def digits_from_speech(text: str) -> str:
-    """Concatenate spoken digits: 'nine eight double seven 12' -> '987712'."""
+def digits_from_speech(text: str, loose: bool = False) -> str:
+    """Spoken digits to a digit string, in Telugu, Hindi or English, any script.
+
+    'తొమ్మిది ఎనిమిది డబుల్ ఏడు' -> '9877', 'okati rendu mudu' -> '123', 'నైన్ ఫైవ్' -> '95',
+    'తొంభై ఎనిమిది' -> '98' (a tens word followed by a digit is one pair), '98765 43210' -> '9876543210'.
+    loose=True (inside a number answer) also accepts sound-alikes like 'for' = 4."""
+    vocab = _digit_vocab()
     out: list[str] = []
     repeat = 1
+    pending_tens: int | None = None
     for tok in _tokens(text):
         if tok in REPEATERS:
             repeat = REPEATERS[tok]
             continue
         if tok.isdigit():
-            out.append(tok[0] * (repeat - 1) + tok)
-        elif tok in NUM_WORDS:
-            out.append(str(NUM_WORDS[tok]) * repeat)
+            vals = None
+            chunk = tok[0] * (repeat - 1) + tok
         else:
-            # mixed token like "98765abc" -> keep digits
-            d = re.sub(r"\D", "", tok)
-            if d:
-                out.append(d)
+            vals = _number_values(tok, loose, vocab)
+            if vals is None:
+                d = re.sub(r"\D", "", tok)  # mixed token like "98765abc" -> keep the digits
+                if not d:
+                    repeat = 1
+                    continue
+                chunk = d
+            else:
+                chunk = None
+        if pending_tens is not None:
+            if vals and len(vals) >= 1 and 1 <= vals[0] <= 9:
+                out[-1] = str(pending_tens + vals[0])  # 'తొంభై ఎనిమిది' -> 98
+                vals = vals[1:]
+                pending_tens = None
+                if not vals:
+                    repeat = 1
+                    continue
+            pending_tens = None
+        if chunk is not None:
+            out.append(chunk)
+        else:
+            for k, v in enumerate(vals):
+                if v >= 100:
+                    continue
+                out.append(str(v) * (repeat if k == 0 else 1))
+                if 20 <= v <= 90 and v % 10 == 0 and k == len(vals) - 1:
+                    pending_tens = v
         repeat = 1
     return "".join(out)
 
 
 def compose_number(tokens: list[str]) -> int | None:
-    """'do hazaar chaubis' -> 2024, 'pachpan' -> 55, '1985' -> 1985."""
+    """'do hazaar chaubis' -> 2024, 'pachpan' -> 55, 'అరవై ఎనిమిది' / 'aravai enimidi' -> 68, '1985' -> 1985."""
+    vocab = _digit_vocab()
     total, current, seen = 0, 0, False
     for tok in tokens:
         if tok.isdigit():
             current += int(tok)
-            seen = True
-        elif tok in NUM_WORDS:
-            current += NUM_WORDS[tok]
             seen = True
         elif tok in MULTIPLIERS:
             m = MULTIPLIERS[tok]
@@ -110,6 +248,11 @@ def compose_number(tokens: list[str]) -> int | None:
                 total += current
                 current = 0
             seen = True
+        else:
+            vals = _number_values(tok, False, vocab)
+            if vals:
+                current += sum(vals)
+                seen = True
     return total + current if seen else None
 
 
@@ -368,14 +511,14 @@ def extract_field(ftype: str, text: str, today: date | None = None) -> dict:
         n = compose_number(toks)
         value = str(n) if n is not None else None
     elif ftype == "phone":
-        d = digits_from_speech(text)
+        d = digits_from_speech(text, loose=True)
         if len(d) == 12 and d.startswith("91"):
             d = d[2:]
         elif len(d) == 11 and d.startswith("0"):
             d = d[1:]
         value = d
     elif ftype in ("aadhaar", "account"):
-        value = digits_from_speech(text)
+        value = digits_from_speech(text, loose=True)
     elif ftype == "ifsc":
         value = parse_ifsc(text)
     elif ftype == "date":

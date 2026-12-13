@@ -128,7 +128,7 @@ async def twiml(reply: dict, base: str) -> str:
     # Keypad first (barge-in on the prompt), then record speech after a beep.
     if exp == "number":
         gather = f'<Gather input="dtmf" finishOnKey="#" timeout="3" action="{action}&amp;m=keys" method="POST">{speak}</Gather>'
-        rec_len, silence = 30, 3
+        rec_len, silence = 40, 5  # people pause between digit groups: "98765 ... 43210"
     elif exp in ("yesno", "lang"):
         gather = f'<Gather input="dtmf" numDigits="1" timeout="1" action="{action}&amp;m=keys" method="POST">{speak}</Gather>'
         rec_len, silence = 8, 2
