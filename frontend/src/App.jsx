@@ -610,13 +610,13 @@ function Saathi() {
               )}
               <p className="id-label">Tracking ID</p>
               <p className="track-id">{s.appId}</p>
-              <span className={`status-pill ${s.status}`}>{t(`status.${s.status}`, lang)}</span>
+              {!s.visit?.queue_no && <span className={`status-pill ${s.status}`}>{t(`status.${s.status}`, lang)}</span>}
               {s.phase === 'done' && <Handoff id={s.appId} lang={lang} />}
               <div className="done-actions">
                 <a className="primary" href={`/api/applications/${s.appId}/pdf`} target="_blank" rel="noreferrer">📄 {t('ui.downloadPdf', lang)}</a>
                 <button className="secondary" onClick={() => checkStatus(s.appId)}>🔔 {t('ui.checkStatus', lang)}</button>
                 <a className="whatsapp" target="_blank" rel="noreferrer"
-                  href={`https://wa.me/?text=${encodeURIComponent(t('shareText', lang, s.appId, `${window.location.origin}/?track=${s.appId}`))}`}>
+                  href={`https://wa.me/?text=${encodeURIComponent(t('shareText', lang, s.appId, `${window.location.origin}/?track=${s.appId}&lang=${lang}`))}`}>
                   💬 {t('ui.shareWhatsApp', lang)}
                 </a>
               </div>
@@ -644,15 +644,22 @@ function TrackBox({ onCheck }) {
   const fromLink = new URLSearchParams(window.location.search).get('track') || ''
   const [open, setOpen] = useState(!!fromLink)
   const [v, setV] = useState(fromLink)
+  const preferred = new URLSearchParams(window.location.search).get('lang')
+  const [language, setLanguage] = useState(['en', 'hi', 'te'].includes(preferred) ? preferred : 'en')
   const norm = (x) => {
     const d = x.replace(/\D/g, '')
     return d.length === 8 ? `SS-${d.slice(0, 4)}-${d.slice(4)}` : x.trim().toUpperCase()
   }
   if (!open) return <button className="link" onClick={() => setOpen(true)}>🔎 {t('ui.trackPrompt', 'hi')} · {t('ui.trackPrompt', 'en')}</button>
   return (
-    <form className="track" onSubmit={(e) => { e.preventDefault(); if (v) onCheck(norm(v), 'hi') }}>
+    <form className="track" onSubmit={(e) => { e.preventDefault(); if (v) onCheck(norm(v), language) }} style={{ flexWrap: 'wrap' }}>
+      <select aria-label="Tracking language" value={language} onChange={e => setLanguage(e.target.value)}>
+        <option value="en">English</option>
+        <option value="hi">हिंदी</option>
+        <option value="te">తెలుగు</option>
+      </select>
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder="SS-1234-5678" inputMode="text" aria-label="Tracking ID" />
-      <button className="primary" type="submit">{t('ui.checkStatus', 'en')}</button>
+      <button className="primary" type="submit">{t('ui.checkStatus', language)}</button>
     </form>
   )
 }
