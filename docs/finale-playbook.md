@@ -1,20 +1,26 @@
 # Sarkari Saathi · Finale playbook (13 Dec, Scaler campus)
 
-**One person, one moment.** Lakshmamma, 68, from a village near Guntur, cannot read. Today she pays an agent and waits in a queue to get her pension form filled. With Sarkari Saathi she **makes a phone call, answers in Telugu, and her form appears on the officer's screen while she is still talking.**
+**One person, one moment.** Lakshmamma, 68, from a village near Guntur, cannot read. Every month she stands in the ration-shop line for hours, often in the sun, sometimes to be told "come tomorrow". With Sarkari Saathi she **makes one phone call, says four things in Telugu, and hears: "Your number in the queue is 14. Come at 4:40 PM."** Her family's details appear on the shop's screen while she talks.
 
-Everything else (kiosk, smartphone, desk, three schemes) is backup for questions. Lead with the call.
+Pensions still work (and are delivered at the doorstep), so they are backup, not the story.
 
 ## The hero demo (90 seconds, both rounds)
 
-Set up before you start: projector on **`/live`**, a second tab on **`/operator`**, phone ready (verified number).
+Set up: projector on **`/live`**, `/operator` in another tab, phone ready (verified number).
 
-1. **"Meet Lakshmamma."** (10 sec) "She can't read. This is the only thing she needs." Hold up a basic phone.
-2. **The call** (50 sec). On `/call`, press **Call me** to ring the verified phone (or run the `/call` simulator if the line is flaky). Put it on speaker. Choose **2 · Telugu**, say *"నాకు వృద్ధాప్య పింఛను కావాలి"*, answer the questions. **Point at the projector:** every answer appears on `/live` as she speaks, Telugu with the English label, the progress bar moves, and *"Heard → value · our rules · 120 ms"* shows what was understood.
-   - Give one Aadhaar digit wrong on purpose: the screen shows **"✗ caught: Aadhaar check digit is wrong — asked again"**.
-3. **It lands on the desk** (15 sec). `/live` turns green: **"✅ Sent to the officer's desk · Token SS-…"**. Click **Open at desk**: the officer sees it ready to copy into the portal. Aadhaar shows only the last 4 digits.
-4. **She calls back** (15 sec). New call → **9** → type the token. Saathi says in Telugu: "Lakshmamma garu, your application is ready at the office desk…". "No app, no reading, from the first word to the follow-up."
+1. **"Meet Lakshmamma."** (10 sec) "She can't read, and the ration line takes her whole morning."
+2. **The call** (50 sec). `/call` → **Call me** (or the simulator). Press **2 · Telugu**, say *"నాకు రేషన్ తీసుకోవాలి"*, say yes twice, then:
+   - shop number: *"రెండు ఒకటి సున్నా నాలుగు"* (2104)
+   - ration card number, one digit at a time (or type it on the keypad + #)
+   - head of family: *"రామయ్య"*
+   - who will collect: *"లక్ష్మమ్మ"*
+   Each answer is read back; press 1. **Point at the projector**: the four answers appear on `/live` as she speaks.
+3. **The answer** (15 sec). Saathi says the **queue number and the time**; `/live` shows **"🎫 Queue #3 · Comes today around 4:10 PM · 🏪 Ration shop No. 2104"**. An SMS carries the same.
+4. **The shop's desk** (15 sec). `/operator`: families listed **in queue order with their times**. "The dealer knows who is coming when; nobody waits in the sun."
 
-Line to end on: **"She never touched a screen. The office got a clean form. That's voice-first for the people who need it most."**
+Line to end on: **"Four answers by voice. A number and a time instead of a morning in the line."**
+
+**Honest framing:** the queue number and time are estimated from the bookings on our desk (about 4 minutes per family, shop hours 8–12 and 4–8). A real rollout plugs into the shop's e-PoS queue.
 
 ## Round 1: mentor evaluation
 
@@ -30,7 +36,7 @@ Scores: **build depth 50%**, **live reliability 20%** (off-script), **voice-firs
 3. **Build depth:** point at the "Heard" line on `/live` and **⚙ Under the hood** on the kiosk. "Our own parser for number words in Telugu, Hindi and English, then validators. The AI is a fallback for names and intent and must pass the same checks. We caught it turning Telugu 62 into 72, so our rules win for numbers." One engine drives the phone, kiosk and smartphone. 84 automated tests.
 4. **Fallbacks:** Sarvam down → browser speech; OpenAI down → rules run the whole flow; keypad and touch always work.
 
-**Built during today's sprint:** the live office screen (`/live`) and status check by phone and kiosk (press 9 or say "status", then the token).
+**Built during today's sprint:** ration pickup token with queue number and time (call, kiosk, app, shop desk), the live screen (`/live`), status check by phone (press 9), centre + visit time for other forms, the installable mobile app, and Telugu numbers in every spelling.
 
 ## The 60-second opening (Round 2 jury, if top 15)
 
