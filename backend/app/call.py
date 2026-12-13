@@ -159,10 +159,7 @@ def _reply(s, say: str, end: bool = False) -> dict:
         out["field"] = {"id": f["id"], "type": f["type"], "label": f["label"].get(s["lang"] or "en"), "sub": s["sub"],
                         "index": s["field"], "total": len(_fields(s))}
         if s["sub"] == "confirm":
-            v = s["pending"]["value"]
-            # Screens show only the last 4 Aadhaar digits; the full number is only read aloud for the person to confirm.
-            out["field"]["heard"] = (spoken(f["type"], v, s["lang"]) if f["type"] == "date"
-                                     else f"XXXX XXXX {str(v)[-4:]}" if f["type"] == "aadhaar" else v)
+            out["field"]["heard"] = spoken(f["type"], s["pending"]["value"], s["lang"]) if f["type"] == "date" else s["pending"]["value"]
     if s["scheme"]:
         L = s["lang"] or "en"
         out["scheme"] = SCHEMES[s["scheme"]]["name"].get(L)

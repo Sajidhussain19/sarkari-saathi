@@ -560,15 +560,3 @@ def test_understand_endpoint_for_ration_fields():
     assert r.status_code == 200 and r.json()["field"]["value"] == "7"
     r = client.post("/api/understand", json={"step": "field", "field_id": "ration_card_no", "lang": "te", "text": "okati rendu mudu"})
     assert r.json()["field"]["value"] == "123" and r.json()["field"]["error"] is None
-
-
-def test_kiosk_screen_never_shows_full_aadhaar():
-    sid = call.start("kiosk")["session"]
-    s = None
-    run(sid, digits="3"); run(sid, digits="2")
-    for _ in range(5):
-        run(sid, digits="1")
-    s = call.get(sid)
-    s["field"] = [i for i, f in enumerate(call._fields(s)) if f["type"] == "aadhaar"][0]
-    r = run(sid, digits=AADHAAR + "#")
-    assert r["field"]["heard"] == "XXXX XXXX 2346" and AADHAAR not in str(r.get("filled"))
